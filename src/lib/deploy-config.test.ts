@@ -19,5 +19,6 @@ describe('Cloudflare deploy config', () => {
     const rules = read('public/_redirects').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
     expect(rules).toContain('/projects/ /work/ 301');
     expect(rules).toContain('/writing/ /work/ 301');
+    expect(rules).toContain('/lab/ /work/ 301');
   });
 });

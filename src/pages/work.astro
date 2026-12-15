@@ -1,17 +1,20 @@
 ---
-// Work: projects and writing on one page, straight into the list with no opening
-// sentence. No cards, no borders and no pictures: each entry is an open row with
+// Work: projects, lab notes and writing on one page, straight into the list with
+// no opening sentence. No cards, no borders and no pictures: each entry is an open row with
 // its date on the left and a serif title and summary beside it. The pictures live
 // on the project and post pages themselves.
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FormattedDate from '../components/FormattedDate.astro';
+import { episodeLabel, publishedEpisodes } from '../lib/lab';
 
 const projects = (await getCollection('projects'))
   .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
 const posts = (await getCollection('posts', ({ data }) => !data.draft))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const episodes = publishedEpisodes(await getCollection('lab'));
 
+// Lab notes only shows once an episode is published: no empty heading before then.
 const groups = [
   {
     heading: 'Projects',
@@ -22,6 +25,14 @@ const groups = [
     })),
   },
   {
+    heading: 'Lab notes',
+    rows: episodes.map((e) => ({
+      href: `/lab/${e.id}/`, title: e.data.title, summary: e.data.summary,
+      when: episodeLabel(e.data.season, e.data.episode), date: undefined as Date | undefined,
+      tools: e.data.lab.join(', '),
+    })),
+  },
+  {
     heading: 'Writing',
     rows: posts.map((p) => ({
       href: `/writing/${p.id}/`, title: p.data.title, summary: p.data.summary,
@@ -29,9 +40,9 @@ const groups = [
       tools: '',
     })),
   },
-];
+].filter((g) => g.rows.length > 0);
 ---
-<BaseLayout title="Work" description="Projects and writing by Simon Kuester: detection engineering, security automation, and identity.">
+<BaseLayout title="Work" description="Projects, lab notes and writing by Simon Kuester: detection engineering, security automation, and identity.">
   <div class="page">
     <h1 class="visually-hidden">Work</h1>
     {groups.map((g) => (

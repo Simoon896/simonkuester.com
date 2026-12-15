@@ -29,6 +29,24 @@ const projects = defineCollection({
   }),
 });
 
+// Lab notes: one built-and-tested artifact per episode, in seasons.
+const lab = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/lab' }),
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date(),
+    summary: z.string(),
+    season: z.number().int().min(1),
+    episode: z.number().int().min(1),
+    lab: z.array(z.string()).default([]),
+    technique: z.string().optional(),
+    ships: z.string(),
+    repo: z.string().url().optional(),
+    tags: z.array(z.string()).default([]),
+    draft: z.boolean().default(false),
+  }),
+});
+
 const highlights = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/highlights' }),
   schema: z.object({
@@ -40,4 +58,4 @@ const highlights = defineCollection({
   }),
 });
 
-export const collections = { posts, projects, highlights };
+export const collections = { posts, projects, lab, highlights };

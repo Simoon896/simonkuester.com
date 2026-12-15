@@ -41,8 +41,8 @@ test('work lists projects then writing as open rows', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Work');
   await expect(page.locator('main .statement')).toHaveCount(0); // no opening sentence: straight to the list
   const groups = page.locator('main h2');
-  await expect(groups.nth(0)).toHaveText('Projects');
-  await expect(groups.nth(1)).toHaveText('Writing');
+  await expect(groups.first()).toHaveText('Projects');
+  await expect(groups.last()).toHaveText('Writing'); // Lab notes sits between them once published (lab.spec.ts)
   await expect(page.getByRole('link', { name: 'AI-Driven Detection Engineering Platform', exact: true })).toHaveAttribute('href', '/projects/ai-detection-engineering-platform/');
   await expect(page.getByRole('link', { name: 'Demoing Argus at Identity Week America', exact: true })).toHaveAttribute('href', '/writing/identity-week-america-2026/');
 });

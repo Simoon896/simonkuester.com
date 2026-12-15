@@ -11,6 +11,7 @@ export default defineConfig({
   prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
   // Projects and Writing were merged into Work; the old list pages point there.
   // Project and post pages keep their /projects/<slug>/ and /writing/<slug>/ URLs.
-  redirects: { '/projects': '/work/', '/writing': '/work/' },
+  // Lab notes have no list page of their own either: /lab/ is Work too.
+  redirects: { '/projects': '/work/', '/writing': '/work/', '/lab': '/work/' },
   integrations: [mdx(), sitemap()],
 });

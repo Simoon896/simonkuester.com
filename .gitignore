@@ -39,3 +39,11 @@ Thumbs.db
 
 # Local Claude Code tooling (preview launch config, etc.) — environment-specific
 .claude/
+
+# Lab notes workbench: guides, raw logs and screenshots from personal lab tenants.
+# Raw logs can hold tenant IDs, object IDs and email addresses: never commit them.
+_lab/
+
+# Local research (deep-research notes and reports), not part of the site
+research_notes/
+reports/
