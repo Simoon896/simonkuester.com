@@ -58,6 +58,13 @@ for (const e of published) {
     await expect(rail.getByRole('link', { name: 'All work' })).toHaveAttribute('href', '/work/');
     await expect(page.locator('body')).toHaveAttribute('data-section', 'work');
   });
+
+  test(`episode page ${e.slug} fits a phone: long code lines scroll inside their block`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/lab/${e.slug}/`);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 }
 
 test('/lab/ lands on /work/', async ({ page }) => {
