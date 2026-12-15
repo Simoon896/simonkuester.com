@@ -1,7 +1,7 @@
 // The site's three inner sections, in nav order. Each section owns one of the
 // home cover's ball colours: the gradient for its dot, and an accent for links
 // and buttons on its pages (light end of the gradient on dark paper, a darker
-// shade on light paper). Project and post pages live under Work.
+// shade on light paper). Project, post and lab-note pages live under Work.
 
 export type SectionId = 'about' | 'work' | 'contact';
 
@@ -32,6 +32,7 @@ const PREFIXES: [string, SectionId][] = [
   ['/work', 'work'],
   ['/projects', 'work'],
   ['/writing', 'work'],
+  ['/lab', 'work'],
   ['/contact', 'contact'],
 ];
 

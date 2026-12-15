@@ -11,6 +11,7 @@ describe('sectionForPath', () => {
   it('puts project and post pages under Work', () => {
     expect(sectionForPath('/projects/ai-detection-engineering-platform/')).toBe('work');
     expect(sectionForPath('/writing/building-this-site/')).toBe('work');
+    expect(sectionForPath('/lab/guest-to-member/')).toBe('work');
   });
 
   it('gives the home page and 404 no section', () => {
