@@ -17,7 +17,7 @@ Personal professional website for **Simon Kuester**, a cybersecurity professiona
 ```bash
 npm run dev        # local dev (http://localhost:4321)
 npm run build      # static build -> dist/
-npm run check      # astro check (1 known harmless Zod .url() hint)
+npm run check      # astro check (2 known harmless Zod .url() hints)
 npm run test:unit  # Vitest (src/**/*.test.ts)
 npm run test:e2e   # Playwright (tests/e2e/*.spec.ts) — builds+previews itself
 ```
