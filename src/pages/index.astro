@@ -1,6 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import BlobField from '../components/BlobField.astro';
+import { navSections } from '../lib/sections';
+import { labIsLive } from '../lib/lab-content';
+
+const sections = navSections(await labIsLive());
 ---
 <BaseLayout title="Simon Kuester" cover>
   <section class="cover">
@@ -9,9 +13,7 @@ import BlobField from '../components/BlobField.astro';
       <h1>Simon Kuester</h1>
       <p class="blurb">Cybersecurity Engineering Associate @ Genix Cyber</p>
       <nav class="hero-nav" aria-label="Primary">
-        <a href="/about/">About</a>
-        <a href="/work/">Work</a>
-        <a href="/contact/">Contact</a>
+        {sections.map((s) => <a href={s.href}>{s.label}</a>)}
       </nav>
       <p class="hint" aria-hidden="true">drag and release the balls :)</p>
     </div>

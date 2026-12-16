@@ -1,13 +1,14 @@
 ---
-// One quiet row at the bottom of every inner page: links to all four pages on the
+// One quiet row at the bottom of every inner page: links to every page on the
 // left (the way onward, now that pages no longer end with big section links), and
 // where else to find Simon on the right. No copyright line.
-import { SECTIONS, sectionForPath } from '../lib/sections';
+import { navSections, sectionForPath } from '../lib/sections';
+import { labIsLive } from '../lib/lab-content';
 
 const current = sectionForPath(Astro.url.pathname);
 const pages = [
   { href: '/', label: 'Home', current: false },
-  ...SECTIONS.map((s) => ({ href: s.href, label: s.label, current: s.id === current })),
+  ...navSections(await labIsLive()).map((s) => ({ href: s.href, label: s.label, current: s.id === current })),
 ];
 const socials = [
   { href: 'https://www.linkedin.com/in/simonkuester/', label: 'LinkedIn' },
@@ -33,7 +34,8 @@ const socials = [
     border-top: 1px solid var(--hairline);
   }
   .site-footer ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); list-style: none; margin: 0; padding: 0; }
-  .site-footer a { color: var(--muted); font-size: 0.9rem; }
+  .site-footer a { position: relative; color: var(--muted); font-size: 0.9rem; }
+  .site-footer a::after { content: ''; position: absolute; inset: -0.6rem -0.3rem; }
   .site-footer a:hover { color: var(--accent); }
   .site-footer a[aria-current='page'] { color: var(--ink); }
   /* small screens: the two groups stack, left aligned */

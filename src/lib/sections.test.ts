@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_SECTION, SECTIONS, contrastRatio, sectionForPath } from './sections';
+import { NO_SECTION, SECTIONS, contrastRatio, mixHex, navSections, sectionEnds, sectionForPath } from './sections';
 
 describe('sectionForPath', () => {
   it('maps each section page to its section', () => {
@@ -11,7 +11,13 @@ describe('sectionForPath', () => {
   it('puts project and post pages under Work', () => {
     expect(sectionForPath('/projects/ai-detection-engineering-platform/')).toBe('work');
     expect(sectionForPath('/writing/building-this-site/')).toBe('work');
-    expect(sectionForPath('/lab/guest-to-member/')).toBe('work');
+  });
+
+  it('gives Lab pages their own section', () => {
+    expect(sectionForPath('/lab/')).toBe('lab');
+    expect(sectionForPath('/lab/leftover-access/')).toBe('lab');
+    expect(sectionForPath('/lab/leftover-access/what-stays-on/')).toBe('lab');
+    expect(sectionForPath('/laboratory/')).toBeNull();
   });
 
   it('gives the home page and 404 no section', () => {
@@ -22,9 +28,14 @@ describe('sectionForPath', () => {
 });
 
 describe('SECTIONS', () => {
-  it('lists the three sections in nav order', () => {
-    expect(SECTIONS.map((s) => s.label)).toEqual(['About', 'Work', 'Contact']);
-    expect(SECTIONS.map((s) => s.href)).toEqual(['/about/', '/work/', '/contact/']);
+  it('lists the sections in nav order', () => {
+    expect(SECTIONS.map((s) => s.label)).toEqual(['About', 'Work', 'Lab', 'Contact']);
+    expect(SECTIONS.map((s) => s.href)).toEqual(['/about/', '/work/', '/lab/', '/contact/']);
+  });
+
+  it('leaves Lab out of the nav until it has something to show', () => {
+    expect(navSections(false).map((s) => s.label)).toEqual(['About', 'Work', 'Contact']);
+    expect(navSections(true).map((s) => s.label)).toEqual(['About', 'Work', 'Lab', 'Contact']);
   });
 
   it('keeps every accent readable as text in both themes', () => {
@@ -39,5 +50,23 @@ describe('contrastRatio', () => {
   it('matches the WCAG extremes', () => {
     expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 1);
     expect(contrastRatio('#777777', '#777777')).toBeCloseTo(1, 5);
+  });
+});
+
+describe('mixHex', () => {
+  it('returns the ends at 0 and 1 and the midpoint between', () => {
+    expect(mixHex('#000000', '#ffffff', 0)).toBe('#000000');
+    expect(mixHex('#000000', '#ffffff', 1)).toBe('#ffffff');
+    expect(mixHex('#000000', '#ffffff', 0.5)).toBe('#808080');
+  });
+  it('keeps t inside 0 to 1', () => {
+    expect(mixHex('#102030', '#405060', -2)).toBe('#102030');
+    expect(mixHex('#102030', '#405060', 9)).toBe('#405060');
+  });
+});
+
+describe('sectionEnds', () => {
+  it("gives the two colours of the Work ball", () => {
+    expect(sectionEnds('work')).toEqual(['#ffce6a', '#ff7a30']);
   });
 });

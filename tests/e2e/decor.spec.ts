@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navLabels } from './lab-content';
 
 test('home renders the decorative blob field on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -25,7 +26,7 @@ test('inner pages have no onward row; the footer links to every page', async ({ 
   await expect(page.locator('.statement')).toHaveCount(1);
   await expect(page.locator('nav[aria-label="Other sections"]')).toHaveCount(0);
   const footerNav = page.getByRole('navigation', { name: 'Footer' });
-  await expect(footerNav.getByRole('link')).toHaveText(['Home', 'About', 'Work', 'Contact']);
+  await expect(footerNav.getByRole('link')).toHaveText(['Home', ...navLabels]);
   await expect(footerNav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('href', '/');
   await expect(footerNav.getByRole('link', { name: 'About', exact: true })).toHaveAttribute('aria-current', 'page');
 });

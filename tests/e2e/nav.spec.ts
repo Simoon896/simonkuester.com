@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-const links = ['About', 'Work', 'Contact'];
+import { navLabels as links } from './lab-content';
 
 test('home hero nav exposes all links', async ({ page }) => {
   await page.goto('/');

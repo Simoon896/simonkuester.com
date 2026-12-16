@@ -1,20 +1,20 @@
 ---
-// Work: projects, lab notes and writing on one page, straight into the list with
+// Work: projects and writing on one page, straight into the list with
 // no opening sentence. No cards, no borders and no pictures: each entry is an open row with
 // its date on the left and a serif title and summary beside it. The pictures live
 // on the project and post pages themselves.
+// Pointing at a row runs a blob of colour across its title, the same highlight the
+// Lab uses. The rows share out the colours of the Work ball, light end to dark end.
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FormattedDate from '../components/FormattedDate.astro';
-import { episodeLabel, publishedEpisodes } from '../lib/lab';
+import { mixHex, sectionEnds } from '../lib/sections';
 
 const projects = (await getCollection('projects'))
   .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
 const posts = (await getCollection('posts', ({ data }) => !data.draft))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const episodes = publishedEpisodes(await getCollection('lab'));
 
-// Lab notes only shows once an episode is published: no empty heading before then.
 const groups = [
   {
     heading: 'Projects',
@@ -22,14 +22,6 @@ const groups = [
       href: `/projects/${p.id}/`, title: p.data.title, summary: p.data.summary,
       when: p.data.period, date: undefined as Date | undefined,
       tools: p.data.tools.join(', '),
-    })),
-  },
-  {
-    heading: 'Lab notes',
-    rows: episodes.map((e) => ({
-      href: `/lab/${e.id}/`, title: e.data.title, summary: e.data.summary,
-      when: episodeLabel(e.data.season, e.data.episode), date: undefined as Date | undefined,
-      tools: e.data.lab.join(', '),
     })),
   },
   {
@@ -41,18 +33,24 @@ const groups = [
     })),
   },
 ].filter((g) => g.rows.length > 0);
+
+const [light, dark] = sectionEnds('work');
+const total = groups.reduce((n, g) => n + g.rows.length, 0);
+let seen = 0;
+const colourFor = () => mixHex(light, dark, total > 1 ? (seen++) / (total - 1) * 0.8 : 0);
+const coloured = groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, colour: colourFor() })) }));
 ---
-<BaseLayout title="Work" description="Projects, lab notes and writing by Simon Kuester: detection engineering, security automation, and identity.">
+<BaseLayout title="Work" description="Projects and writing by Simon Kuester: detection engineering, security automation, and identity.">
   <div class="page">
     <h1 class="visually-hidden">Work</h1>
-    {groups.map((g) => (
+    {coloured.map((g) => (
       <section>
         <h2 class="group">{g.heading}</h2>
         {g.rows.map((r) => (
-          <article class="row">
+          <article class="row moves" style={`--hl:${r.colour}`}>
             <p class="when">{r.date ? <FormattedDate date={r.date} /> : r.when}</p>
             <div class="main">
-              <h3><a href={r.href}>{r.title}</a></h3>
+              <h3><a href={r.href}><span class="blob wide sweep"><span>{r.title}</span></span></a></h3>
               <p class="summary">{r.summary}</p>
               {r.tools && <p class="tools">{r.tools}</p>}
             </div>
@@ -73,7 +71,7 @@ const groups = [
   section + section { margin-top: clamp(3rem, 6vw, 4.5rem); }
 
   .row {
-    display: grid; grid-template-columns: 9rem minmax(0, 1fr); column-gap: 3rem;
+    position: relative; display: grid; grid-template-columns: 9rem minmax(0, 1fr); column-gap: 3rem;
     align-items: start; padding-block: 1.5rem;
   }
   .when { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.92rem; }
@@ -83,7 +81,9 @@ const groups = [
     font-size: clamp(1.6rem, 2.9vw, 2.2rem); line-height: 1.1; margin: 0 0 0.6rem;
   }
   h3 a { color: var(--ink); }
-  h3 a:hover { color: var(--accent); text-decoration: none; }
+  h3 a:hover { text-decoration: none; }
+  /* the whole row is the link, so the highlight never promises a click it can't take */
+  h3 a::after { content: ''; position: absolute; inset: 0; }
   .summary { margin: 0; }
   .tools { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.92rem; }
 

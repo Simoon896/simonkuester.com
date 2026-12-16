@@ -29,7 +29,31 @@ const projects = defineCollection({
   }),
 });
 
-// Lab notes: one built-and-tested artifact per episode, in seasons.
+// Lab: a season takes one problem and builds the fix a step at a time.
+// A season file holds the problem (its body is the overview), the goal, what will
+// exist by the end and the planned steps.
+const seasons = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/seasons' }),
+  schema: z.object({
+    number: z.number().int().min(1),
+    title: z.string(),
+    summary: z.string(),
+    question: z.string().optional(),
+    goal: z.string().default(''),
+    wins: z.array(z.object({ text: z.string(), step: z.number().int().min(1) })).default([]),
+    steps: z.array(z.object({ title: z.string(), summary: z.string() })).default([]),
+    // one flat colour per step, in order
+    colours: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).min(1),
+    // which built-in picture of the problem to show beside the overview
+    picture: z.enum(['leftover-access']).optional(),
+    draft: z.boolean().default(false),
+    // while still a draft: list it on the Lab page as coming soon (no link, no pages)
+    announce: z.boolean().default(false),
+  }),
+});
+
+// One step of a season: something that was built and tested, written up.
+// `episode` is the step's number within its season.
 const lab = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/lab' }),
   schema: z.object({
@@ -38,9 +62,9 @@ const lab = defineCollection({
     summary: z.string(),
     season: z.number().int().min(1),
     episode: z.number().int().min(1),
-    lab: z.array(z.string()).default([]),
-    technique: z.string().optional(),
-    ships: z.string(),
+    // the answer in a few words, and one sentence to go with it
+    verdict: z.string().optional(),
+    verdictNote: z.string().optional(),
     repo: z.string().url().optional(),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
@@ -58,4 +82,4 @@ const highlights = defineCollection({
   }),
 });
 
-export const collections = { posts, projects, lab, highlights };
+export const collections = { posts, projects, seasons, lab, highlights };

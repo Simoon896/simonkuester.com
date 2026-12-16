@@ -2,5 +2,5 @@
 # Project and post pages keep their /projects/<slug>/ and /writing/<slug>/ URLs.
 /projects/ /work/ 301
 /writing/ /work/ 301
-# Lab notes are listed on Work too; episode pages live at /lab/<slug>/.
-/lab/ /work/ 301
+# No rule for /lab/: it's a real page now. Until a season is published the page
+# itself sends visitors to Work.

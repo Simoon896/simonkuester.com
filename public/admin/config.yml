@@ -52,8 +52,41 @@ collections:
         widget: "markdown"
         hint: "Use ## Challenge, ## Contribution, ## Key decisions, ## Outcome"
 
+  - name: "seasons"
+    label: "Lab seasons"
+    folder: "src/content/seasons"
+    create: true
+    slug: "{{slug}}"
+    extension: "md"
+    format: "frontmatter"
+    fields:
+      - { name: "number", label: "Season number", widget: "number", default: 1, value_type: "int", min: 1 }
+      - { name: "title", label: "Title", widget: "string", hint: "The problem, in a few words" }
+      - { name: "summary", label: "Summary", widget: "text", hint: "The problem and what the season builds, in a sentence or two" }
+      - { name: "question", label: "Question", widget: "string", required: false, hint: "The line the overview ends on" }
+      - { name: "goal", label: "Goal", widget: "text", required: false, hint: "Starts with 'By the end:'" }
+      - name: "wins"
+        label: "What exists by the end"
+        widget: "list"
+        required: false
+        fields:
+          - { name: "text", label: "What", widget: "string" }
+          - { name: "step", label: "Comes with step", widget: "number", value_type: "int", min: 1 }
+      - name: "steps"
+        label: "Planned steps"
+        widget: "list"
+        required: false
+        fields:
+          - { name: "title", label: "Title", widget: "string" }
+          - { name: "summary", label: "Summary", widget: "text" }
+      - { name: "colours", label: "Colours", widget: "list", hint: "One per step, in order, as hex like #FFE14A" }
+      - { name: "picture", label: "Picture", widget: "select", options: ["leftover-access"], required: false }
+      - { name: "draft", label: "Draft", widget: "boolean", default: true }
+      - { name: "announce", label: "Show as coming soon", widget: "boolean", default: false, required: false, hint: "While this is a draft, list it on the Lab page as coming soon. Only the title and summary show." }
+      - { name: "body", label: "The problem", widget: "markdown", hint: "A few short paragraphs on the problem" }
+
   - name: "lab"
-    label: "Lab notes"
+    label: "Lab steps"
     folder: "src/content/lab"
     create: true
     slug: "{{slug}}"
@@ -62,19 +95,18 @@ collections:
     fields:
       - { name: "title", label: "Title", widget: "string" }
       - { name: "date", label: "Date", widget: "datetime", picker_utc: false }
-      - { name: "summary", label: "Summary", widget: "text", hint: "One line: what was built and why it matters" }
+      - { name: "summary", label: "Summary", widget: "text", hint: "One line: what was built and what it showed" }
       - { name: "season", label: "Season", widget: "number", default: 1, value_type: "int", min: 1 }
-      - { name: "episode", label: "Episode", widget: "number", default: 1, value_type: "int", min: 1 }
-      - { name: "lab", label: "Lab", widget: "list", default: [], required: false, hint: "Where it ran, e.g. Entra ID, Okta, AWS" }
-      - { name: "technique", label: "Technique", widget: "string", required: false, hint: "e.g. MITRE ATT&CK T1098" }
-      - { name: "ships", label: "Ships", widget: "string", hint: "The artifact, e.g. Sigma rule + KQL query" }
+      - { name: "episode", label: "Step number", widget: "number", default: 1, value_type: "int", min: 1 }
+      - { name: "verdict", label: "Verdict", widget: "string", required: false, hint: "The answer in a few words" }
+      - { name: "verdictNote", label: "Verdict, one sentence more", widget: "string", required: false }
       - { name: "repo", label: "Repo link", widget: "string", required: false }
       - { name: "tags", label: "Tags", widget: "list", default: [], required: false }
       - { name: "draft", label: "Draft", widget: "boolean", default: true }
       - name: "body"
         label: "Write-up"
         widget: "markdown"
-        hint: "Use ## The control, ## The abuse, ## Telemetry, ## Detection, ## Validation, ## Limits, ## Prevention"
+        hint: "A quote block (a line starting with >) is the one finding worth stopping for"
 
   - name: "highlights"
     label: "Highlights (home orbit)"

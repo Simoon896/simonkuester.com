@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navLabels } from './lab-content';
 
 test('about leads with the story and a fact rail', async ({ page }) => {
   await page.goto('/about/');
@@ -42,7 +43,7 @@ test('work lists projects then writing as open rows', async ({ page }) => {
   await expect(page.locator('main .statement')).toHaveCount(0); // no opening sentence: straight to the list
   const groups = page.locator('main h2');
   await expect(groups.first()).toHaveText('Projects');
-  await expect(groups.last()).toHaveText('Writing'); // Lab notes sits between them once published (lab.spec.ts)
+  await expect(groups.last()).toHaveText('Writing');
   await expect(page.getByRole('link', { name: 'AI-Driven Detection Engineering Platform', exact: true })).toHaveAttribute('href', '/projects/ai-detection-engineering-platform/');
   await expect(page.getByRole('link', { name: 'Demoing Argus at Identity Week America', exact: true })).toHaveAttribute('href', '/writing/identity-week-america-2026/');
 });
@@ -135,7 +136,7 @@ test('copy button works after a client-side navigation', async ({ page, context 
 test('404 offers a way to every page', async ({ page }) => {
   await page.goto('/no-such-page/');
   await expect(page.locator('.statement')).toHaveText("That page doesn't exist.");
-  await expect(page.getByRole('navigation', { name: 'Footer' }).getByRole('link')).toHaveText(['Home', 'About', 'Work', 'Contact']);
+  await expect(page.getByRole('navigation', { name: 'Footer' }).getByRole('link')).toHaveText(['Home', ...navLabels]);
 });
 
 for (const path of ['/about/', '/work/', '/contact/']) {
