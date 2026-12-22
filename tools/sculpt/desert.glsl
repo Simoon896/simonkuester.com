@@ -1,41 +1,50 @@
 #version 300 es
-// The desert under the About story: dunes seen from low down, lit from the left like the carved pictures.
-// uTall draws the tall dune with the footprints instead. Out: light, nearness, how thickly the grains lie.
-precision highp float; uniform vec2 uRes,uJit; uniform vec4 uSpan; uniform float uTall; out vec4 o;
-const float HOR=-.50,F=2.2,EYE=1.25; const vec3 L=normalize(vec3(-.80,.36,.10));
+// The desert behind the About page: one great dune with three winding arms, smaller dunes around it and more far off.
+// uPass 0 lays out the ground from above (its height, into a texture); the other passes look at it from low down and write
+// what the page needs to light it from any side: which way each spot faces, how far off it is, and how high the land
+// stands between it and the sun, for suns from the left (uSun 0) round the back to the right (uSun pi).
+precision highp float; uniform vec2 uRes,uJit; uniform vec4 uSpan; uniform int uPass; uniform float uSun; uniform sampler2D uLand; out vec4 o;
+const float HOR=-.30,F=1.75,EYE=1.75,SIZE=140.; const vec2 FROM=vec2(-70.,-4.);
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
-// one train of dunes: a long climb on the windward (left) side, a sharp crest, a short steep fall
+float smax(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return max(a,b)+h*h*k*.25;}
+// one train of dunes: a long climb on the windward side, a sharp crest, a short steep fall
 float dune(float u){float k=fract(u);return k<.68?pow(smoothstep(0.,1.,k/.68)*.45+.55*k/.68,1.25):pow(1.-(k-.68)/.32,1.18);}
+// an arm of the great dune: a crest that winds from a to b (c bends it), hA high at a and hB at b, falling away at the angle sand rests at
+float arm(vec2 p,vec2 a,vec2 c,vec2 b,float hA,float hB,float dip,float wind){
+  float best=-9.;vec2 was=a;const int M=40;
+  for(int i=1;i<=M;i++){float t=float(i)/float(M);vec2 q=mix(mix(a,c,t),mix(c,b,t),t);vec2 d=normalize(mix(c-a,b-c,t));q+=vec2(d.y,-d.x)*wind*sin(t*6.6)*sqrt(t*(1.-t))*2.;
+    vec2 e=q-was,w=p-was;float k=clamp(dot(w,e)/dot(e,e),0.,1.),s=(float(i)-1.+k)/float(M),r=length(w-e*k),side=sign(e.x*w.y-e.y*w.x);
+    float h=mix(hA,hB,s)-dip*sin(3.14159*s)*(1.+.25*sin(s*13.));
+    float fall=(side>0.?.80:.62)*r/(1.+.030*r); best=max(best,h-fall);was=q;}
+  return best;}
 float land(vec2 p){
-  float x=p.x,z=p.y;
-  float a=dune(x/7.2+.62*sin(z*.16+.6)+.16*sin(z*.47+x*.13)+.10)*(.35+.95*vn(p*.085+3.));
-  float b=dune(x/3.1-z*.10+.45*sin(z*.33+1.7)+.4)*.26*(.2+vn(p*.21+9.))*(1.-smoothstep(9.,20.,z));
-  float far=dune(x/19.+.35*sin(z*.09)+.30)*3.1*smoothstep(17.,34.,z)*(.45+.75*vn(vec2(x*.045+5.,z*.05)));
-  return a*.92+b+far;}
-// ---- one tall dune with a winding crest, and the footprints of whoever climbed it
-float crest(float z){return -.02+.36*sin(z*2.7+.5)*(1.-.35*z);}
-float sole(vec2 q){float w=.30+.10*smoothstep(-.1,.5,q.y)-.09*exp(-pow((q.y+.18)/.25,2.));vec2 d=vec2(abs(q.x)-w+.24,abs(q.y)-1.+.24);return length(max(d,0.))+min(max(d.x,d.y),0.)-.24;}
-vec2 step_(float t){float z=-1.15+t*2.05;return vec2(-.36+.25*sin(z*1.6+.2),z);}
-float walk(vec2 p){float h=0.;for(int i=0;i<10;i++){float t=float(i)/10.6,s=i%2==0?1.:-1.;vec2 c=step_(t),d=normalize(step_(t+.02)-step_(t-.02));c+=vec2(d.y,-d.x)*.085*s;vec2 q=(p-c)/mix(.170,.125,t);if(dot(q,q)>3.)continue;
-    q=vec2(dot(q,vec2(d.y,-d.x)),dot(q,d));q=rot(.12*s)*q;float e=sole(q);float in_=smoothstep(.06,-.14,e);h-=in_*(.085-.017*smoothstep(-.2,.6,sin(q.y*17.)));h+=.020*exp(-pow((e-.10)/.13,2.));}return h;}
-float hill(vec2 p){float z=p.y,g=.10+1.40*smoothstep(-1.65,.85,z)*(1.-.6*smoothstep(.85,2.2,z)),d=p.x-crest(z);
-  float h=g*(d>0.?exp(-d*1.05):exp(d*.80));return h+.0042*sin(d*52.+3.*vn(p*5.)+p.y*9.)*smoothstep(-.18,-.42,d);}
-float H(vec2 p){return uTall>.5?hill(p)+walk(p):land(p);}
+  float x=p.x,z=p.y,near=1.-smoothstep(16.,30.,z);
+  float a=dune(x/8.5+.55*sin(z*.17+.9)+.14*sin(z*.45+x*.12)+.32)*(.25+.95*vn(p*.09+3.))*.95;
+  float b=dune(x/3.3-z*.12+.45*sin(z*.33+1.7)+.4)*.20*(.2+vn(p*.21+9.))*near;
+  float far=dune(x/21.+.30*sin(z*.10+1.)+.10)*4.6*smoothstep(26.,46.,z)*(.35+.85*vn(vec2(x*.05+5.,z*.06)));
+  vec2 top=vec2(5.4,16.);
+  float g=arm(p,top,vec2(-3.2,10.5),vec2(1.0,1.2),5.6,.75,.95,.9);
+  g=max(g,arm(p,top,vec2(9.,24.),vec2(24.,30.),5.6,2.2,1.4,1.4));
+  g=max(g,arm(p,top,vec2(0.,21.),vec2(-15.,24.),5.6,.6,1.0,1.6));
+  g=max(g,arm(p,vec2(17.,17.),vec2(17.,10.5),vec2(7.5,6.),2.9,-.4,.3,1.6)); // a lower one to the right
+  g=max(g,arm(p,vec2(17.,17.),vec2(22.,20.),vec2(34.,20.),2.9,.4,.3,1.4));
+  g=max(g,arm(p,vec2(-14.,17.),vec2(-15.,11.),vec2(-7.,7.),2.6,.2,.2,1.5)); // and to the left
+  g=max(g,arm(p,vec2(-14.,17.),vec2(-12.,25.),vec2(-24.,31.),2.6,.6,.3,1.4));
+  return smax(a+b+far,g,.55);}
+float H(vec2 p){return textureLod(uLand,(p-FROM)/SIZE,0.).r;}
 void main(){
-  vec2 s=mix(uSpan.xy,uSpan.zw,(gl_FragCoord.xy+uJit)/uRes); bool tall=uTall>.5; float pitch=.50;
-  vec3 ro=vec3(0.,EYE+land(vec2(0.,2.))*.4,0.),rd=vec3(s.x/F,(s.y-HOR)/F,1.);
-  if(tall){rd=vec3(0.,-sin(pitch),cos(pitch));ro=vec3(s.x*2.0+.06,.62,0.)+s.y*2.0*vec3(0.,cos(pitch),sin(pitch))-rd*4.;}
-  float z=tall?0.:2.6,pz=z;bool hit=false;for(int i=0;i<900;i++){vec3 q=ro+rd*z;if(q.y<H(q.xz)){hit=true;break;}pz=z;z=tall?z+.010:z*1.0036;if(z>60.)break;}
-  if(!hit){o=vec4(0.,.5,0.,1.);return;}
-  for(int i=0;i<9;i++){float m=.5*(z+pz);vec3 q=ro+rd*m;if(q.y<H(q.xz))z=m;else pz=m;}
-  vec3 q=ro+rd*z;float e=tall?.006:.012+.0018*z;vec3 n=normalize(vec3(H(q.xz-vec2(e,0))-H(q.xz+vec2(e,0)),2.*e,H(q.xz-vec2(0,e))-H(q.xz+vec2(0,e))));
-  // wind ripples, close by
-  if(!tall){float near=1.-smoothstep(6.,15.,z);float ph=q.x*21.+3.2*vn(q.xz*1.5)+5.*vn(q.xz*.6)+q.z*3.;n=normalize(n+vec3(-cos(ph)*.10*near*smoothstep(.55,.85,n.y),0.,0.));}
-  vec3 l=tall?normalize(vec3(-.80,.48,-.12)):L;
-  float sh=1.;for(float t=tall?.012:.06;t<(tall?2.5:16.);t*=1.10){vec3 r=vec3(q.x,H(q.xz)+(tall?.003:.012),q.z)+l*t;sh=min(sh,.5+16.*(r.y-H(r.xz))/t);if(sh<0.)break;}sh=clamp(sh,0.,1.);
-  float d=max(dot(n,l),0.);float li=.05+.10*n.y+d*sh*1.05;
-  if(tall){float edge=smoothstep(2.4,1.8,q.z)*smoothstep(-.40,-.27,s.y)*smoothstep(1.,.80,abs(s.x)+.10*(vn(q.xz*5.)-.5));li=.09+li*.68-.10*smoothstep(.0,.9,abs(q.x-crest(q.z)));o=vec4(clamp(li,0.,1.),clamp(.5-q.z*.12,0.,1.),edge,1.);return;}
-  li=mix(li,.34+.25*(li-.3),smoothstep(12.,52.,z)*.75);o=vec4(clamp(li,0.,1.),.5,1.,1.);
+  if(uPass==0){o=vec4(land(FROM+gl_FragCoord.xy/uRes*SIZE),0.,0.,1.);return;}
+  vec2 s=mix(uSpan.xy,uSpan.zw,(gl_FragCoord.xy+uJit)/uRes);
+  vec3 ro=vec3(0.,EYE,0.),rd=vec3(s.x/F,(s.y-HOR)/F,1.);
+  float z=2.2,pz=z;bool hit=false;for(int i=0;i<1400;i++){vec3 q=ro+rd*z;if(q.y<H(q.xz)){hit=true;break;}pz=z;z*=1.0025;if(z>68.)break;}
+  if(!hit){o=vec4(0.);return;}
+  for(int i=0;i<10;i++){float m=.5*(z+pz);vec3 q=ro+rd*m;if(q.y<H(q.xz))z=m;else pz=m;}
+  vec3 q=ro+rd*z;
+  if(uPass==1){float e=.035+.0022*z;vec3 n=normalize(vec3(H(q.xz-vec2(e,0))-H(q.xz+vec2(e,0)),2.*e,H(q.xz-vec2(0,e))-H(q.xz+vec2(0,e))));
+    // wind ripples, close by and on the gentler slopes
+    float near=1.-smoothstep(5.,17.,z),ph=q.x*17.+3.2*vn(q.xz*.9)+6.*vn(q.xz*.4)+q.z*7.;n=normalize(n+vec3(-cos(ph),0.,-.35*cos(ph))*.035*near*smoothstep(.80,.93,n.y));
+    o=vec4(n.x*.5+.5,n.z*.5+.5,z/70.,1.);return;}
+  vec2 d=vec2(-cos(uSun),sin(uSun));float up=0.;for(float t=.05;t<30.;t*=1.055){vec2 r=q.xz+d*t;up=max(up,(H(r)-H(q.xz)-.012)/t);}
+  o=vec4(atan(up),0.,0.,1.);
 }

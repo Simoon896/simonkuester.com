@@ -1,23 +1,15 @@
-import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
-// The About page: a story in chapters, each with a picture made of sand.
+// The About page: a few short chapters over one desert, with the sun crossing it as you scroll.
 
-test('the story runs from the introduction to the ways to get in touch', async ({ page }) => {
+test('the page runs from the introduction to the ways to get in touch', async ({ page }) => {
   await page.goto('/about/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('About');
-  await expect(page.locator('main h2')).toHaveText(['How it started', '2025', 'January 2026', 'March 2026', 'September 2026', 'December 2026', 'Outside work', 'Want to talk identity?']);
-  await expect(page.locator('main .more a')).toHaveText(['Read about those two days', 'See how the integration works']);
+  await expect(page.locator('main h2')).toHaveText(['How I got into it', 'What I do', 'Experience', 'Education', 'Want to talk?']);
+  await expect(page.locator('main .more a')).toHaveAttribute('href', '/work/');
   const ways = page.locator('.last a');
   await expect(ways).toHaveText(['Get in touch', 'Download resume (PDF)', 'LinkedIn']);
   expect(await ways.evaluateAll((els) => els.map((el) => el.getAttribute('href')))).toEqual(['/contact/', '/resume.pdf', 'https://www.linkedin.com/in/simonkuester/']);
-});
-
-test('every chapter has its picture', async ({ page }) => {
-  const script = readFileSync('src/scripts/about.js', 'utf8');
-  const story = script.slice(script.indexOf('const STORY = ['), script.indexOf('export class About'));
-  await page.goto('/about/');
-  await expect(page.locator('[data-part]')).toHaveCount(story.match(/form: '/g)!.length);
 });
 
 for (const [width, height] of [[1440, 900], [390, 844]]) {
@@ -42,7 +34,7 @@ for (const [width, height] of [[1900, 905], [1280, 720], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/about/');
     await expect(page.locator('.lead')).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.open .sub')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.open p').last()).toBeInViewport({ ratio: 1 });
     const least = await page.evaluate(() => {
       const lines = [...document.querySelectorAll('[data-words] > *')].map((e) => { const r = e.getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY]; });
       let least = Infinity;
@@ -57,6 +49,6 @@ test('without WebGL the whole story is still there to read', async ({ page }) =>
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await page.goto('/about/');
   await expect(page.locator('[data-scene="about"]')).toHaveAttribute('data-nogl', '');
-  await page.getByRole('heading', { name: 'March 2026' }).scrollIntoViewIfNeeded();
-  await expect(page.getByRole('heading', { name: 'March 2026' })).toBeInViewport();
+  await page.getByRole('heading', { name: 'Education' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('heading', { name: 'Education' })).toBeInViewport();
 });

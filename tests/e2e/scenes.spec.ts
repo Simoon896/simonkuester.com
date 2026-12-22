@@ -123,12 +123,12 @@ for (const path of ['/', '/contact/']) {
   }
 }
 
-test('the carved About pictures load, and the page still works without them', async ({ page }) => {
+test('the About desert loads, and the page still works without it', async ({ page }) => {
   const seen: string[] = [], errors: string[] = [];
   page.on('response', (r) => { if (r.url().includes('/pictures/sand-') && r.ok()) seen.push(r.url().split('/sand-')[1]); });
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/about/');
-  await expect.poll(() => [...new Set(seen)].sort()).toEqual(['cup.webp', 'desert.webp', 'hook.webp', 'hourglass.webp', 'prints.webp', 'sieve.webp', 'steps.webp']);
+  await expect.poll(() => [...new Set(seen)].sort()).toEqual(['desert.webp']);
   await page.route('**/pictures/sand-*', (r) => r.abort());
   await page.reload();
   await page.waitForTimeout(1500);

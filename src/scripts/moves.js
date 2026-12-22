@@ -38,7 +38,7 @@ function nameDetail() { name(document.querySelector('.project-top > [data-print]
 // What the next page's picture needs. Each thing is loaded once and kept.
 function gather(path, photos) {
   const wants = photos.map(loadPhoto);
-  if (needsRelief(path)) wants.push(loadRelief(RELIEF).then((im) => { if (path === '/about/') sand('print', im); }));
+  if (needsRelief(path)) wants.push(loadRelief(RELIEF).then((im) => { if (path === '/about/') return sand(location.pathname === '/' ? im : null); }));
   return Promise.allSettled(wants);
 }
 // Pointing at or tabbing to a link is enough of a hint to start.
@@ -79,7 +79,7 @@ document.addEventListener('astro:before-swap', (e) => {
 document.addEventListener('astro:page-load', start);
 // Once this page has settled, get the other pages' pictures ready.
 const shown = () => document.querySelector('[data-scene]')?.dataset.scene;
-setTimeout(() => { if (scene && !navigator.connection?.saveData) for (const kind of ['about', 'print', 'contact', 'home']) if (kind !== shown()) warm(kind); }, 1200);
+setTimeout(() => { if (scene && !navigator.connection?.saveData) { if (shown() === 'home') gather('/about/', []).catch(() => {}); for (const kind of ['about', 'print', 'contact', 'home']) if (kind !== shown()) warm(kind); } }, 1200);
 // The theme itself is switched in Head.astro. With reduced motion nothing redraws by
 // itself, so ask for a frame.
 document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('#theme-toggle')) scene?.refresh(); });
