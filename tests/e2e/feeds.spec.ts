@@ -14,10 +14,10 @@ test('sitemap index is generated', async ({ request }) => {
   expect(res.status()).toBe(200);
 });
 
-test('pages share a real PNG preview image', async ({ page, request }) => {
+test('pages share a real preview image', async ({ page, request }) => {
   await page.goto('/');
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://simonkuester.com/og.png');
-  const res = await request.get('/og.png');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://simonkuester.com/og.jpg');
+  const res = await request.get('/og.jpg');
   expect(res.status()).toBe(200);
-  expect(res.headers()['content-type']).toContain('image/png');
+  expect(res.headers()['content-type']).toContain('image/jpeg');
 });

@@ -3,11 +3,12 @@
 import SceneLayout from '../layouts/SceneLayout.astro';
 import SceneToggle from '../components/SceneToggle.astro';
 import { navSections } from '../lib/sections';
+import { aboutSite } from '../lib/about-me';
 import { casesAreLive } from '../lib/cases-content';
 
 const sections = navSections(await casesAreLive());
 ---
-<SceneLayout title="Simon Kuester">
+<SceneLayout title="Simon Kuester" data={aboutSite()}>
   <main id="main" class="home" data-scene="home">
     <img class="still dark" src="/pictures/home-dark.jpg" alt="" loading="lazy" />
     <img class="still light" src="/pictures/home-light.jpg" alt="" loading="lazy" />

@@ -2,12 +2,15 @@
 // What every page's <head> holds, whichever layout it uses: icons, titles, share tags,
 // the page-change router, and the small script that sets the theme before first paint.
 import { ClientRouter } from 'astro:transitions';
+import { asJson } from '../lib/about-me';
 
 interface Props {
   title: string;
   description?: string;
   image?: string;
   type?: 'website' | 'article';
+  /** schema.org data for search engines. */
+  data?: object;
   /** Font files to preload. */
   fonts: string[];
   /** Faces the load-in animations wait for, as CSS font shorthands. */
@@ -16,9 +19,10 @@ interface Props {
 
 const {
   title,
-  description = 'Simon Kuester, cybersecurity professional. Experience, projects, and writing.',
-  image = '/og.png',
+  description = 'Simon Kuester is a cybersecurity engineer at Genix Cyber who works on identity, privileged access and non-human identities.',
+  image = '/og.jpg',
   type = 'website',
+  data,
   fonts,
   waitFor,
 } = Astro.props;
@@ -47,7 +51,10 @@ const ogImage = new URL(image, Astro.site);
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={ogImage} />
+{image === '/og.jpg' && <Fragment><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content="Simon Kuester, Cybersecurity Engineer at Genix Cyber, above a close-up of a fingerprint" /></Fragment>}
+<meta property="og:site_name" content="Simon Kuester" />
 <meta name="twitter:card" content="summary_large_image" />
+{data && <script is:inline type="application/ld+json" set:html={asJson(data)} />}
 
 <!-- Set theme before paint, re-apply after each view transition (no flash), and
      handle the toggle via one delegated listener so it keeps working across swaps.

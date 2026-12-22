@@ -8,6 +8,7 @@ import SceneFooter from '../../components/SceneFooter.astro';
 import PrintBox from '../../components/PrintBox.astro';
 import NextUp from '../../components/NextUp.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
+import { aboutPost } from '../../lib/about-me';
 import { sizeImages } from '../../lib/body';
 import { nextAfter, printFor } from '../../lib/prints';
 import { publicImageSize } from '../../utils/image-size';
@@ -27,7 +28,7 @@ const print = printFor(d, 'cover');
 // describe the cover when it prints the post's own cover photo; the other pictures are decoration
 const label = print?.photo && print.photo === d.coverImage ? d.coverAlt : undefined;
 ---
-<SceneLayout title={d.title} description={d.summary} type="article" image={d.coverImage}>
+<SceneLayout title={d.title} description={d.summary} type="article" image={d.coverImage} data={aboutPost({ title: d.title, summary: d.summary, date: d.date, image: d.coverImage ?? '/og.jpg', path: `/writing/${post.id}/` })}>
   <div data-scene="print">
     <SceneMenu />
     <header>
