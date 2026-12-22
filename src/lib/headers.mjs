@@ -15,9 +15,13 @@ export function inlineScripts(pages) {
   return [...found].sort();
 }
 
-// Everything comes from this site itself. Style attributes need 'unsafe-inline'; scripts don't.
+// Cloudflare adds its visitor counter (Web Analytics) to every page on the way out, so it isn't in
+// the built site: only the live one shows whether the policy lets it run.
+const COUNTER = 'https://static.cloudflareinsights.com/beacon.min.js/';
+
+// Everything else comes from this site itself. Style attributes need 'unsafe-inline'; scripts don't.
 export const policy = (hashes) => [
-  "default-src 'none'", `script-src ${["'self'", ...hashes].join(' ')}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
+  "default-src 'none'", `script-src ${["'self'", COUNTER, ...hashes].join(' ')}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
   "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", 'upgrade-insecure-requests',
 ].join('; ');
 
