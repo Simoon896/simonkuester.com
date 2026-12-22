@@ -2,10 +2,11 @@ import { test, expect } from '@playwright/test';
 import { casesLive } from './cases-content';
 import { follow } from './follow';
 
-// The header of the pages still on the old design (the 404, and Cases when it shows): its
+// The header of the pages still on the old design (Cases, when it shows): its
 // intro (name starts in the middle and slides left, the tabs slide out to the right) and
 // what happens when you move between those pages.
-const OLD = '/no-such-page/';
+const OLD = '/cases/';
+test.skip(!casesLive, 'no case is published or announced');
 
 const introDone = (page: import('@playwright/test').Page) =>
   expect(page.locator('html')).not.toHaveClass(/(^|\s)intro(\s|$)/, { timeout: 6000 });
@@ -48,18 +49,11 @@ test('the name starts centred in the header and ends at its left edge', async ({
   expect(Math.abs(start.markCentre - start.headerCentre)).toBeLessThanOrEqual(2);
 
   await introDone(page);
-  const mark = await page.locator('.wordmark').boundingBox();
-  const statement = await page.locator('.statement').boundingBox();
-  expect(Math.abs(mark!.x - statement!.x)).toBeLessThanOrEqual(1);
-});
-
-test('the intro does not replay when moving between two of these pages', async ({ page }) => {
-  await page.goto(OLD);
-  await introDone(page);
-  await follow(page, '/another-missing-page/');
-  await page.waitForURL('**/another-missing-page/');
-  await expect(page.locator('.site-header')).toHaveCount(1);
-  expect(await page.evaluate(() => document.documentElement.classList.contains('intro'))).toBe(false);
+  const rest = await page.locator('.wordmark').evaluate((el) => {
+    const header = el.closest('.site-header')!, r = header.getBoundingClientRect();
+    return el.getBoundingClientRect().x - r.x - parseFloat(getComputedStyle(header).paddingLeft);
+  });
+  expect(Math.abs(rest)).toBeLessThanOrEqual(1);
 });
 
 test('the intro plays when arriving from a page without this header', async ({ page }) => {
@@ -81,7 +75,6 @@ test('reduced motion: no header intro', async ({ page }) => {
 });
 
 test('tab changes animate: the page content and the header dot are their own transition parts', async ({ page }) => {
-  test.skip(!casesLive, 'the 404 has no current tab, so no dot');
   await page.goto('/cases/');
   const parts = await page.evaluate(() => ({
     main: getComputedStyle(document.querySelector('main')!).viewTransitionName,

@@ -6,9 +6,9 @@ test('no link to the GitHub profile anywhere', async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('a[href="https://github.com/Simoon896"]'), path).toHaveCount(0);
   }
-  for (const [path, links] of [['/work/', 'footer a'], ['/no-such-page/', '.site-footer .social a']]) {
+  for (const path of ['/work/', '/no-such-page/']) {
     await page.goto(path);
-    await expect(page.locator(links), path).toHaveText(['LinkedIn', 'Email', 'Resume', 'RSS']);
+    await expect(page.locator('footer a'), path).toHaveText(['LinkedIn', 'Email', 'Resume', 'RSS']);
   }
 });
 
@@ -30,18 +30,21 @@ test('existing detail URLs still resolve', async ({ request }) => {
   }
 });
 
-test('404 offers a way to every page', async ({ page }) => {
+test('the 404 answers as one, says so, and leads on', async ({ page, request }) => {
+  expect((await request.get('/no-such-page/')).status()).toBe(404);
   await page.goto('/no-such-page/');
-  await expect(page.locator('.statement')).toHaveText("That page doesn't exist.");
-  await expect(page.getByRole('navigation', { name: 'Footer' }).getByRole('link')).toHaveText(['Home', ...navLabels]);
+  await expect(page).toHaveTitle('Not found | Simon Kuester');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('That page doesn’t exist.');
+  await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link')).toHaveText(['Simon Kuester', ...navLabels]);
+  await expect(page.locator('main a')).toHaveText(['home page', 'my work']);
+  await page.getByRole('link', { name: 'my work' }).click();
+  await expect(page.locator('.wall')).toHaveCount(1);
 });
 
-test(`header wordmark lines up with the page's first line on the 404`, async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/no-such-page/');
-  // wait for the header intro to finish: the name starts in the middle and slides left
-  await expect(page.locator('html')).not.toHaveClass(/(^|\s)intro(\s|$)/, { timeout: 6000 });
-  const mark = await page.locator('.wordmark').boundingBox();
-  const first = await page.locator('main .statement').first().boundingBox();
-  expect(Math.abs(mark!.x - first!.x)).toBeLessThanOrEqual(1);
+test('the 404 fills one screen, with the footer at the bottom', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/no-such-page/');
+    expect(await page.evaluate(() => document.documentElement.scrollHeight), `${width}px`).toBe(height);
+  }
 });

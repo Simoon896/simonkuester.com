@@ -1,16 +1,18 @@
 import { test, expect, type Page } from '@playwright/test';
-import { casesLive, navLabels } from './cases-content';
+import { casesLive } from './cases-content';
 
 // Small things that keep the site steady: the header fits on phones, tabs don't shift,
 // pages line up with each other, and moving around never replays for no reason.
 
-const OLD = '/no-such-page/'; // still on the old design
+const OLD = '/cases/'; // the only page still on the old design
+const NO_CASES = 'no case is published or announced';
 
 const introDone = (page: Page) =>
   expect(page.locator('html')).not.toHaveClass(/(^|\s)intro(\s|$)/, { timeout: 6000 });
 
 for (const width of [320, 360, 390, 430, 480, 560]) {
   test(`header fits on a ${width}px screen`, async ({ page }) => {
+    test.skip(!casesLive, NO_CASES);
     await page.setViewportSize({ width, height: 800 });
     await page.goto(OLD);
     await introDone(page);
@@ -29,24 +31,6 @@ for (const width of [320, 360, 390, 430, 480, 560]) {
   });
 }
 
-test('tabs keep their places when the current tab changes', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  test.skip(!casesLive, 'only Cases still has a current tab in this header');
-  const places = async (path: string) => {
-    await page.goto(path);
-    await introDone(page);
-    return page.evaluate(() => {
-      const nav = document.querySelector('.site-header nav')!.getBoundingClientRect().left;
-      return [...document.querySelectorAll('.site-header nav a')].map((a) => a.getBoundingClientRect().left - nav);
-    });
-  };
-  const onCases = await places('/cases/'); // Cases is the current tab
-  const onNone = await places(OLD); // no tab is
-  expect(onCases.length).toBe(navLabels.length);
-  // the current tab is a little bolder, so allow for that and nothing more
-  onCases.forEach((x, i) => expect(Math.abs(x - onNone[i])).toBeLessThan(2));
-});
-
 test('the dot takes no room beside its tab', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   test.skip(!casesLive, 'only Cases still has the dot');
@@ -56,6 +40,7 @@ test('the dot takes no room beside its tab', async ({ page }) => {
 });
 
 test('pages on the old design keep room for the scrollbar, the home page does not', async ({ page }) => {
+  test.skip(!casesLive, NO_CASES);
   await page.goto(OLD);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe('stable');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
@@ -88,14 +73,6 @@ test('leaving from far down a page is marked, and only for that one change', asy
   await expect(page.locator('[data-scene="contact"]')).toHaveCount(1);
   expect(await page.evaluate(() => (window as any).__far)).toBe(true);
   await expect(page.locator('html')).not.toHaveClass(/vt-far/);
-});
-
-test('short pages put the footer at the bottom of the screen', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/no-such-page/');
-  await introDone(page);
-  const bottom = await page.evaluate(() => document.querySelector('.site-footer')!.getBoundingClientRect().bottom);
-  expect(Math.abs(bottom - 900)).toBeLessThan(2);
 });
 
 test('browser tab titles use a bar, never a long dash', async ({ page }) => {

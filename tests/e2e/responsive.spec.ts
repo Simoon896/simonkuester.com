@@ -8,6 +8,7 @@ const paths = [
   '/writing/identity-week-america-2026/',
   '/projects/ai-detection-engineering-platform/',
   '/projects/strongdm-argus-integration/',
+  '/no-such-page/',
 ];
 
 for (const width of widths) {

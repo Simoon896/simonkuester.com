@@ -24,7 +24,7 @@ npm run test:e2e   # Playwright (tests/e2e/*.spec.ts) — builds+previews itself
 **Windows / automation notes:** never run `npm run dev`/`astro preview` in the foreground from automation (they block) — use `build`/`test:e2e`. Playwright's webServer reuses an existing server on :4321, so kill stray dev servers before screenshotting or you'll capture stale content.
 
 ## Layout of the code
-- `src/pages/{index,about,work,contact}.astro`, `src/pages/projects/[...slug].astro`, `src/pages/writing/[...slug].astro` — the redesigned pages, on `src/layouts/SceneLayout.astro`. The old `/projects/` and `/writing/` list URLs redirect to `/work/` (`redirects` in `astro.config.mjs`); detail pages keep their URLs.
+- `src/pages/{index,about,work,contact,404}.astro`, `src/pages/projects/[...slug].astro`, `src/pages/writing/[...slug].astro` — the redesigned pages, on `src/layouts/SceneLayout.astro`. The old `/projects/` and `/writing/` list URLs redirect to `/work/` (`redirects` in `astro.config.mjs`); detail pages keep their URLs.
 - `src/lib/sections.ts` — the sections (About, Work, Cases, Contact; `navSections()` leaves Cases out until a case is published or announced): nav order, `sectionForPath()`, and each section's ball gradient + link accent (dark/light). Projects and posts count as Work.
 - `src/components/Head.astro` — the shared `<head>`: SEO/OG (default share image `/og.png`; a post with a cover shares its cover), theme bootstrap and the delegated `#theme-toggle` handler, `ClientRouter`.
 - `src/components/Scene{Nav,Menu,Toggle,Footer}.astro` — menu, theme button and footer of the redesigned pages. `PrintBox` (the box an ink picture is printed in), `NextUp` (the link to the next project or post), `components/work/*` (the four interactive project pictures).
@@ -40,6 +40,7 @@ npm run test:e2e   # Playwright (tests/e2e/*.spec.ts) — builds+previews itself
 Each page has one picture, drawn live in WebGL, and its own colour. Built from design handoffs that live outside the repo (never commit a handoff folder).
 - **Home:** one screen, a fingerprint lit from wherever the pointer is. **About:** a story told in 90,000 grains of sand that blow from picture to picture as you scroll. **Work:** the "print wall", projects and writing as tiles with pictures in ink dots. **Project / post pages:** the same ink. **Contact:** the email address on water.
 - **Ink pictures:** `print: fork | links | targets | photo` in an entry's frontmatter (`printPhoto`, `printShift` for photos). With none, a post's cover photo is used; with neither, the page works without a picture. `pictures:` on a project places the built-in interactive ones (`loop`, `alerts`, `contain`, `trace`) after a named heading; a heading that doesn't exist fails the build.
+- **The 404** is a broken link: the chain from the StrongDM page, snapped open (`BROKEN` in `prints.ts`, `data-print="broken"`; not offered for projects or posts). Its no-WebGL stills are `public/pictures/broken-{day,night}.webp`.
 - **One canvas per page**, destroyed on leaving (`tests/e2e/scenes.spec.ts` makes ten trips and counts). Without WebGL, ready-made stills show (`data-nogl`). Reduced motion: everything still, buttons still work.
 - Contact's mail link has an `aria-label` because its spans made screen readers split the address.
 
@@ -79,7 +80,7 @@ Always keep `test:unit` + `test:e2e` green and `npm run build` clean before push
 **Smoothness pass (2026-12-15, from an independent review; before/after page kept locally in `.superpowers/mockups/review/`):** things that look like accidents if undone.
 - These were for the old header and layout, which only Cases still uses: the `.nav-dot` is absolutely positioned so labels never shift; leaving from more than 120px down sets `html.vt-far`, which turns its moving parts off; `scrollbar-gutter: stable` on those pages.
 - A click on a link to the page you're already on is caught in the capture phase and only scrolls to the top. Don't do that with `preventDefault()` on `astro:before-preparation`: Astro answers that with a full browser reload.
-- **Titles:** browser tab titles are `Page | Simon Kuester` (no long dash). The 404 has links to home and Work.
+- **Titles:** browser tab titles are `Page | Simon Kuester` (no long dash). The 404 has links to home and Work. Tests for the old header and footer are skipped until a case is published or announced; to try them, set `announce: true` on a case for a moment.
 - Tests: `tests/e2e/polish.spec.ts`; `responsive.spec.ts` also covers 320 and 430px and waits for the header intro.
 
 **Adding content:** a project is `src/content/projects/<slug>.md`, a post is `src/content/posts/<slug>.md` (fields per `src/content.config.ts`; posts can set `coverImage` + `coverAlt`). Put images in `public/uploads/` with hyphenated filenames (the StrongDM cover's space in `strongdm logo.png` is a known wart). Or use `/admin`.

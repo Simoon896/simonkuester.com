@@ -5,7 +5,7 @@ export const PRINTS = ['fork', 'links', 'targets', 'photo'] as const;
 export type PrintKind = (typeof PRINTS)[number];
 
 interface Fields { print?: PrintKind; printPhoto?: string; printShift?: number; coverImage?: string }
-export interface Print { kind: PrintKind; photo?: string; at: string; atNarrow?: string; edges?: string; edgesNarrow?: string }
+export interface Print { kind: PrintKind | 'broken'; photo?: string; at: string; atNarrow?: string; edges?: string; edgesNarrow?: string }
 export type Place = 'tile' | 'cover' | 'screen';
 
 type Pose = Omit<Print, 'kind' | 'photo'>;
@@ -27,6 +27,9 @@ const POSE: Record<Place, Record<Exclude<PrintKind, 'photo'>, Pose>> = {
     targets: { at: '0.225,0.02,0.44', atNarrow: '0.05,0.085,0.25', edges: '0,0,0,60', edgesNarrow: '0,0,0,60' },
   },
 };
+
+/** The 404's picture: the chain links, come apart. Not offered for projects and posts. */
+export const BROKEN: Print = { kind: 'broken', at: '0.20,0.03,0.40', atNarrow: '0.01,0.085,0.195', edges: '0,0,0,60', edgesNarrow: '0,0,0,60' };
 
 /** The entry's picture, or null when it has neither a chosen one nor a photo. */
 export function printFor({ print, printPhoto, printShift = 0, coverImage }: Fields, place: Place = 'tile'): Print | null {

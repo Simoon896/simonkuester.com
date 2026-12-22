@@ -51,16 +51,14 @@ test('ten trips round the site leave no graphics context behind', async ({ page 
     }
   }
   await expect.poll(gl(page, 'open')).toBe(1);
-  // and a page without a picture has none
-  await page.locator('.nav a[href="/work/"]').click();
-  await expect(page.locator('.wall')).toHaveCount(1);
+  // the 404 too
   await follow(page, '/no-such-page/');
-  await expect(page.locator('.site-header')).toHaveCount(1);
-  await expect.poll(gl(page, 'open')).toBe(0);
+  await expect(page.locator('.lost')).toHaveCount(1);
+  await expect.poll(gl(page, 'open')).toBe(1);
   expect(trouble).toEqual([]);
 });
 
-for (const path of ['/', '/about/', '/work/', '/contact/', PROJECT, '/projects/strongdm-argus-integration/', POST]) {
+for (const path of ['/', '/about/', '/work/', '/contact/', PROJECT, '/projects/strongdm-argus-integration/', POST, '/no-such-page/']) {
   test(`reduced motion on ${path}: nothing moves, and the theme still redraws the picture`, async ({ page }) => {
     await watchGL(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });

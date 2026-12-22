@@ -1,10 +1,23 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+// Any address that doesn't exist: a broken link, printed in ink like the Work pages.
+import SceneLayout from '../layouts/SceneLayout.astro';
+import SceneMenu from '../components/SceneMenu.astro';
+import SceneFooter from '../components/SceneFooter.astro';
+import PrintBox from '../components/PrintBox.astro';
+import { BROKEN } from '../lib/prints';
 ---
-<BaseLayout title="Not found" description="Page not found.">
-  <div class="page">
-    <h1 class="visually-hidden">Not found</h1>
-    <p class="statement">That page doesn't exist.</p>
-    <p>Try the <a href="/">home page</a>, or have a look at <a href="/work/">my work</a>.</p>
+<SceneLayout title="Not found" description="Page not found.">
+  <div class="lost" data-scene="print">
+    <SceneMenu />
+    <main id="main" class="project-top">
+      <PrintBox print={BROKEN}><canvas class="print" data-ref="cv" aria-hidden="true"></canvas></PrintBox>
+      <div class="wrap">
+        <div data-ref="calm">
+          <h1 class="big">That page doesn’t exist.</h1>
+          <p>Try the <a class="inline" href="/">home page</a>, or have a look at <a class="inline" href="/work/">my work</a>.</p>
+        </div>
+      </div>
+    </main>
+    <SceneFooter />
   </div>
-</BaseLayout>
+</SceneLayout>

@@ -26,7 +26,10 @@ vec3 pose(vec3 p){p.xy=rot(-T.z)*p.xy;p.yz=rot(T.y)*p.yz;p.xz=rot(T.x)*p.xz;retu
 float map(vec3 p){
   p=pose(p);
   if(K==1)return fork(p);
-  if(K==2){float g=.03*sin(uTime*.5); vec3 a=p-vec3(0.,.41+g*.4,0.),b=p+vec3(0.,.41+g*.4,0.); a.xz=rot(.785+g*2.)*a.xz; b.xz=rot(-.785+g*1.4)*b.xz; a.xy=rot(.10)*a.xy; b.xy=rot(-.06)*b.xy; return min(link(a),link(b));}
+  if(K==2){float g=.03*sin(uTime*.5); vec3 a=p-vec3(0.,.41+g*.4,0.),b=p+vec3(0.,.41+g*.4,0.); a.xz=rot(.785+g*2.)*a.xz; b.xz=rot(-.785+g*1.4)*b.xz; a.xy=rot(.10)*a.xy; b.xy=rot(-.06)*b.xy; if(T.w<.5)return min(link(a),link(b));
+    // the broken link: the two pulled apart, the lower one snapped open where it held the other
+    a=p-vec3(-.10,.80+g*.6,0.);b=p+vec3(-.06,.74+g*.6,0.); a.xz=rot(.785+g*2.)*a.xz; b.xz=rot(-.62+g*1.4)*b.xz; a.xy=rot(.16)*a.xy; b.xy=rot(-.12)*b.xy;
+    vec3 c=b-vec3(.10,.60,0.); c.xy=rot(.25)*c.xy; float gap=length(max(abs(c)-vec3(.13,.26,.3),0.))-.015; return min(link(a),max(link(b),-gap));}
   // the small target stands in front of the big one
   vec3 f=p-vec3(-.46+T.w*.10,-.16,.44); f.xz=rot(.10)*f.xz; vec3 b=p-vec3(.16,.04,-.10); return min(min(slab(f,.27,.05),slab(b,.80,.07)),dart(b-vec3(.02,.03,.06)));
 }
@@ -75,11 +78,11 @@ void main(){
 }`;
 
 // Each subject: which picture, and how it stands (yaw, pitch, roll).
-const SUBJECTS = { fork: [1, 0.55, 0.20, -0.42], links: [2, 0.05, 0.35, -0.85], targets: [3, 0.35, 0.12, 0], photo: [4, 0, 0, 0] };
+const SUBJECTS = { fork: [1, 0.55, 0.20, -0.42], links: [2, 0.05, 0.35, -0.85], broken: [2, 0.05, 0.30, -0.85], targets: [3, 0.35, 0.12, 0], photo: [4, 0, 0, 0] };
 const list = (s) => (s ?? '').split(',').map(Number);
 
 // Draws every [data-print] element on the page with one canvas (data-ref="cv") laid over them.
-//   data-print   fork, links, targets or photo
+//   data-print   fork, links, targets, broken (links that came apart, for the 404) or photo
 //   data-photo   the photo to print, for data-print="photo"
 //   data-at      x, y, size. x and y shift it by a share of the box; size is the picture's scale against the box height
 //   data-edges   left, top, right, bottom: how many pixels the dots take to shrink away at each side
@@ -148,7 +151,7 @@ export class Print extends Scene {
       const on = a && a[0] > r.left && a[0] < r.right && a[1] > r.top && a[1] < r.bottom; q.near = (q.near ?? 1) + ((this.panels.length < 2 ? 1 : on ? 1.4 : 0.35) - (q.near ?? 1)) * ease(4);
       const [kind, yaw, pitch, roll] = SUBJECTS[q.kind], x = r.left - box.left, y = r.top - box.top;
       // The fork's sound starts as a jumble and settles; the small target slides aside.
-      const own = q.kind === 'fork' ? 1 - smooth((t - 1.2) / 3.2) : q.kind === 'targets' ? lamp[0] * q.near : 0;
+      const own = q.kind === 'fork' ? 1 - smooth((t - 1.2) / 3.2) : q.kind === 'targets' ? lamp[0] * q.near : q.kind === 'broken' ? 1 : 0;
       if (q.tex) { g.bindTexture(g.TEXTURE_2D, q.tex); g.uniform1f(u('uAspect'), q.aspect); }
       g.uniform1i(u('uKind'), kind); g.uniform1f(u('uFlip'), q.flip ? 1 : 0); g.uniform4f(u('uRect'), x, y, r.width, r.height); g.uniform3f(u('uPos'), ...q.at); g.uniform4f(u('uEdge'), ...q.edges);
       g.uniform4f(u('uTurn'), yaw + lamp[0] * 0.22 * q.near + Math.sin(age * 0.35) * 0.07, pitch - lamp[1] * 0.12 * q.near + Math.sin(age * 0.27) * 0.04, roll + Math.sin(age * 0.21) * 0.02, own);

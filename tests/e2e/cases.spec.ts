@@ -24,13 +24,9 @@ test('draft cases and parts appear nowhere: no page, not on Cases or Work, not i
 });
 
 test('the Cases tab shows only once a case is published or announced', async ({ page }) => {
-  await page.goto('/no-such-page/');
-  const header = page.getByRole('navigation', { name: 'Primary' });
-  await expect(header.getByRole('link')).toHaveText(navLabels);
-  await expect(page.getByRole('navigation', { name: 'Footer' }).getByRole('link')).toHaveText(['Home', ...navLabels]);
   await page.goto('/');
   await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link')).toHaveText(navLabels);
-  for (const path of ['/about/', '/work/', '/contact/']) {
+  for (const path of ['/about/', '/work/', '/contact/', '/no-such-page/']) {
     await page.goto(path);
     await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link'), path).toHaveText(['Simon Kuester', ...navLabels]);
   }

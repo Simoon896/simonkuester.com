@@ -126,7 +126,7 @@ test('without WebGL projects and posts show ready-made pictures and plain photos
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await page.goto(BOOTH);
   await expect(page.locator('.cover .still')).toBeVisible();
-  for (const [path, file] of [[FIRST, 'targets-night'], [DETECTION, 'fork-night'], [STRONGDM, 'links-night']]) {
+  for (const [path, file] of [[FIRST, 'targets-night'], [DETECTION, 'fork-night'], [STRONGDM, 'links-night'], ['/no-such-page/', 'broken-night']]) {
     await page.goto(path);
     expect(await page.locator('[data-print]').evaluate((el) => getComputedStyle(el).backgroundImage), path).toContain(file);
   }

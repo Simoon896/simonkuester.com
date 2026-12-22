@@ -130,3 +130,11 @@ figcaption { font-size: 16px; line-height: 1.45; }
 @media (max-width: 760px) { .wall { grid-template-columns: 1fr; } .wall section + section { margin-top: 46px; } .tile [data-print] { height: 240px; } }
 @media (max-width: 620px) { .wall-page { padding-top: 138px; } }
 @media (prefers-reduced-motion: reduce) { .next, .pill, .bead, .gate, .steps li, .dot, .wire, .solid, .who, .contents a::before { transition: none; } .wire, .lines .flow { animation: none; } }
+
+/* the 404: one screen, with the footer at the bottom of it */
+.lost { min-height: 100svh; display: flex; flex-direction: column; }
+.lost .project-top { flex: 1; height: auto; min-height: 460px; }
+.lost .project-top .wrap { padding-bottom: clamp(20px, 4svh, 44px); }
+.lost [data-ref='calm'] { width: fit-content; }
+.lost p { margin-top: 22px; font-size: clamp(18px, 1.5vw, 22px); font-weight: 600; line-height: 1.5; }
+[data-print='broken'] { --still-night: url(/pictures/broken-night.webp); --still-day: url(/pictures/broken-day.webp); }
