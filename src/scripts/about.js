@@ -107,16 +107,16 @@ const FORMS = {
   }, 0.20),
 };
 
-// The story, in order: which picture, where it stands on a wide screen, where on a phone (x, y, size), and how far it turns.
+// The story, in order: which picture, where it stands beside its words on a wide screen (x, y, size), how big it is on a phone,
+// where it stands above them, and how far it turns.
 const STORY = [
-  { form: 'print', wide: [0, -0.62, 1.02], tall: [0, -0.52, 0.62], turn: 0.10 },
-  { form: 'print', wide: [0.74, -0.03, 0.82], tall: [0, 0.42, 0.46], turn: -0.22 },
-  { form: 'cap', wide: [-0.70, 0.02, 0.78], tall: [0, 0.44, 0.44], turn: 0.24 },
-  { form: 'hourglass', wide: [0.74, -0.02, 0.86], tall: [0, 0.41, 0.42], turn: 0 },
-  { form: 'sieve', wide: [-0.72, -0.03, 0.86], tall: [0, 0.42, 0.43], turn: 0 },
-  { form: 'prints', wide: [0.72, 0.00, 0.82], tall: [0, 0.44, 0.46], turn: 0 },
-  { form: 'steps', wide: [-0.70, 0.00, 0.84], tall: [0, 0.44, 0.46], turn: 0.10 },
-  { form: 'dunes', wide: [0, -0.20, 1.0], tall: [0, -0.26, 0.9], turn: 0 },
+  { form: 'print', wide: [0.74, -0.06, 0.88], tall: 0.46, turn: -0.22 },
+  { form: 'cap', wide: [-0.70, 0.02, 0.78], tall: 0.44, turn: 0.24 },
+  { form: 'hourglass', wide: [0.74, -0.02, 0.86], tall: 0.42, turn: 0 },
+  { form: 'sieve', wide: [-0.72, -0.03, 0.86], tall: 0.43, turn: 0 },
+  { form: 'prints', wide: [0.72, 0.00, 0.82], tall: 0.46, turn: 0 },
+  { form: 'steps', wide: [-0.70, 0.00, 0.84], tall: 0.46, turn: 0.10 },
+  { form: 'dunes', wide: [0, -0.20, 1.0], tall: 0.9, sink: -0.26, turn: 0 },
 ];
 
 // Poured once, then kept, so coming back to this page (or arriving from Home) starts at once.
@@ -141,15 +141,21 @@ export class About extends Scene {
   }
   measure() {
     const { stage, cv } = this.el, top = stage.getBoundingClientRect().top; this.V = cv.clientHeight || window.innerHeight;
-    this.parts = [...stage.querySelectorAll('[data-part]')].map((e) => { const r = e.getBoundingClientRect(); return { words: e.querySelector('[data-words]'), y: r.top - top, h: r.height }; });
+    this.tall = window.matchMedia('(max-width: 1000px), (max-aspect-ratio: 102/100)').matches; // as in scenes.css
+    this.parts = [...stage.querySelectorAll('[data-part]')].map((e, i, all) => {
+      const r = e.getBoundingClientRect(), words = e.querySelector('[data-words]'), t = words.getBoundingClientRect(), y = r.top - top, mid = y + r.height / 2;
+      // on a phone the picture gets the room above the words (below the menu, in the first chapter)
+      const above = this.tall && i < all.length - 1, from = i ? y : 104, room = t.top - top - from;
+      return { words, mid, reads: t.top - top + t.height / 2, half: t.height / 2, stands: above ? from + room / 2 : mid, room: above ? room / this.V : 9 };
+    });
   }
   // Where the story is. Each picture is whole when its chapter is in the middle of the screen; between two chapters its grains are in the air.
   // Nothing is held in place: words and pictures keep moving with the page the whole way down.
   follow() {
-    const y = -this.el.stage.getBoundingClientRect().top, V = this.V, P = this.parts, eye = y + V / 2, mid = (p) => p.y + p.h / 2;
-    let at = 0; for (let i = 0; i < P.length - 1; i++) if (eye > mid(P[i])) at = i + clamp((eye - mid(P[i])) / (mid(P[i + 1]) - mid(P[i])));
+    const y = -this.el.stage.getBoundingClientRect().top, V = this.V, P = this.parts, eye = y + V / 2;
+    let at = 0; for (let i = 0; i < P.length - 1; i++) if (eye > P[i].mid) at = i + clamp((eye - P[i].mid) / (P[i + 1].mid - P[i].mid));
     this.goal = at; this.eye = eye;
-    P.forEach((p) => { p.words.style.opacity = clamp((0.80 - Math.abs(mid(p) - eye) / V) * 4.5).toFixed(3); });
+    P.forEach((p) => { p.words.style.opacity = clamp((0.55 - (Math.abs(p.reads - eye) - p.half) / V) * 6).toFixed(3); }); // words fade as they reach the edge of the screen
     this.el.menu.dataset.docked = y > 60 ? 'yes' : 'no';
   }
 
@@ -169,12 +175,12 @@ export class About extends Scene {
     } catch (e) { this.fail(e); }
   }
   draw(i, m, w, h, px, t, shown, from) {
-    const { g, sand: { p, u } } = this, a = STORY[i], b = from ? a : STORY[Math.min(i + 1, STORY.length - 1)], tall = w < h * 1.02, pos = (s) => (tall ? s.tall : [s.wide[0] * Math.min(1.05, w / h / 1.6), s.wide[1], s.wide[2] * Math.min(1, w / h / 1.28)]);
+    const { g, sand: { p, u } } = this, a = STORY[i], n2 = from ? i : Math.min(i + 1, STORY.length - 1), b = STORY[n2], { tall, parts: P } = this, pos = (s, p) => (tall ? [0, s.sink ?? 0, Math.min(s.tall, p.room)] : [s.wide[0] * Math.min(1.05, w / h / 1.6), s.wide[1], s.wide[2] * Math.min(1, w / h / 1.6)]);
     g.useProgram(p); g.bindVertexArray(this.vao);
-    g.bindBuffer(g.ARRAY_BUFFER, this.forms[i]); g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0); g.bindBuffer(g.ARRAY_BUFFER, this.forms[Math.min(i + 1, STORY.length - 1)]); g.vertexAttribPointer(1, 4, g.FLOAT, false, 0, 0);
+    g.bindBuffer(g.ARRAY_BUFFER, this.forms[i]); g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0); g.bindBuffer(g.ARRAY_BUFFER, this.forms[n2]); g.vertexAttribPointer(1, 4, g.FLOAT, false, 0, 0);
     const sway = this.mq.matches ? 0 : Math.sin(t * 0.22) * 0.07;
     // pictures drift with the page: gently on a wide screen, locked to their words on a phone, where they share a column
-    const P = this.parts, go = tall ? 1 : 0.42, slip = (n) => ((this.eye - P[n].y - P[n].h / 2) / (this.V / 2)) * go, A = from ?? pos(a), B = pos(b), n2 = from ? i : Math.min(i + 1, STORY.length - 1);
+    const go = tall ? 1 : 0.8, slip = (n) => ((this.eye - P[n].stands) / (this.V / 2)) * go, A = from ?? pos(a, P[i]), B = pos(b, P[n2]);
     g.uniform3f(u('uA'), A[0], A[1] + slip(i), A[2]); g.uniform3f(u('uB'), B[0], B[1] + slip(n2), B[2]); g.uniform2f(u('uTurn'), a.turn + sway * (a.form === 'dunes' ? 0 : 1), b.turn + sway * (b.form === 'dunes' ? 0 : 1));
     g.uniform1f(u('uMix'), m); g.uniform1f(u('uSweep'), from ? 0 : 0.62); // left to right, or (from Home) each grain in its own time
     g.uniform1f(u('uStir'), this.mq.matches ? 0 : from ? 0.45 : a.form === b.form ? 0.10 : 1); g.uniform1f(u('uTime'), t); g.uniform1f(u('uPaper'), this.paper); g.uniform1f(u('uThin'), tall ? 0.62 : 0.12);

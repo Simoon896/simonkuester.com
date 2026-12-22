@@ -7,6 +7,7 @@ test('the story runs from the introduction to the ways to get in touch', async (
   await page.goto('/about/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('About');
   await expect(page.locator('main h2')).toHaveText(['2025', 'January 2026', 'March 2026', 'September 2026', 'December 2026', 'Want to talk identity?']);
+  await expect(page.locator('main .more a')).toHaveText(['Read about those two days', 'See how the integration works']);
   const ways = page.locator('.last a');
   await expect(ways).toHaveText(['Get in touch', 'Download resume (PDF)', 'LinkedIn']);
   expect(await ways.evaluateAll((els) => els.map((el) => el.getAttribute('href')))).toEqual(['/contact/', '/resume.pdf', 'https://www.linkedin.com/in/simonkuester/']);
@@ -32,6 +33,23 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       await expect(words.nth(i), `chapter ${i + 1}`).toHaveCSS('opacity', '1');
       await expect(words.nth(i), `chapter ${i + 1}`).toBeInViewport();
     }
+  });
+}
+
+// Simon found the page too empty (Dec 2026): a title with nothing to read, then most of a screen between chapters.
+for (const [width, height] of [[1900, 905], [1280, 720], [390, 844]]) {
+  test(`the first screen introduces Simon, and there is always something to read, at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/about/');
+    await expect(page.locator('.lead')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.open .sub')).toBeInViewport({ ratio: 1 });
+    const least = await page.evaluate(() => {
+      const lines = [...document.querySelectorAll('[data-words] > *')].map((e) => { const r = e.getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY]; });
+      let least = Infinity;
+      for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 10) least = Math.min(least, lines.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, y + innerHeight) - Math.max(a, y + 70)), 0));
+      return least;
+    });
+    expect(least).toBeGreaterThan(60);
   });
 }
 

@@ -10,8 +10,8 @@ import SceneMenu from '../components/SceneMenu.astro';
     <div class="backdrop"><canvas data-ref="cv" aria-hidden="true"></canvas></div>
     <SceneMenu />
     <main id="main" class="story">
-      <section class="part open" data-part><div class="words" data-words><h1 class="title grained">About</h1></div></section>
-      <section class="part left" data-part><div class="words" data-words>
+      <section class="part left open" data-part><div class="words" data-words>
+        <h1 class="title grained">About</h1>
         <p class="lead">Hi, I’m Simon. I work on identity: who gets access to what, and how you prove who used it.</p>
         <p class="sub">Cybersecurity Engineer at Genix Cyber</p>
       </div></section>
@@ -35,12 +35,14 @@ import SceneMenu from '../components/SceneMenu.astro';
         <p class="sub">Identity Week America, Washington, D.C.</p>
         <p>I spent two days demoing Argus and NHIAM, our platform for AI agents and other non-human identities. Most of the floor was about proving a person is who they say they are. We were there for identities that aren’t people at all.</p>
         <p class="quote">Having an identity and having access are two different things.</p>
+        <p class="more"><a class="inline" href="/writing/identity-week-america-2026/">Read about those two days</a></p>
       </div></section>
       <section class="part right" data-part><div class="words" data-words>
         <h2>December 2026</h2>
         <p class="sub">Cybersecurity Engineer</p>
         <p>When a team shares one admin account, it’s hard to say who did what. I built the integration between StrongDM and Argus that follows every action back to a real person.</p>
         <p>Identity and access is the direction I want to take my career.</p>
+        <p class="more"><a class="inline" href="/projects/strongdm-argus-integration/">See how the integration works</a></p>
       </div></section>
       <section class="part last" data-part><div class="words" data-words>
         <h2>Want to talk identity?</h2>
