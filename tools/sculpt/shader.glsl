@@ -22,9 +22,32 @@ const vec3 ST[11]=vec3[](vec3(-.30,.16,.115),vec3(.10,.27,.15),vec3(.36,-.05,.10
 float stones(vec3 p){float d=9.;for(int i=0;i<11;i++){vec3 s=ST[i];vec3 q=p-vec3(s.x,-.075+s.z*.62,s.y);float a=float(i)*1.7;q.xz=rot(a)*q.xz;q.xy=rot(.3*sin(a*3.))*q.xy;vec3 e=vec3(1.18,.78,.95)*s.z;float k=length(q/e);d=min(d,(k-1.)*s.z*.72+.022*s.z/.1*(n3(q*16.+a*5.)-.5));}return d*.8;}
 float sieve(vec3 p){float r=length(p.xz);vec2 d=abs(vec2(r-.80,p.y-.015))-vec2(.022,.135)+.012;float w=min(max(d.x,d.y),0.)+length(max(d,0.))-.012;w=min(w,length(vec2(r-.825,p.y-.150))-.024);w=min(w,length(vec2(r-.822,p.y+.105))-.020);return w;}
 float pile(vec3 p){float r=length(p.xz*vec2(1.,1.15));float h=.30*exp(-r*r*5.2)+.055*exp(-r*r*1.3)+.018*fbm(p.xz*8.);return (p.y+1.12-h)*.7;}
+// ---- a fishing hook, baited with a block
+float cone(vec3 p,vec3 a,vec3 b,float r0,float r1){vec3 q=p-a,d=b-a;float h=clamp(dot(q,d)/dot(d,d),0.,1.);return (length(q-d*h)-mix(r0,r1,h))*.9;}
+float hook(vec3 p){vec2 c=p.xy-vec2(-.10,-.36);float d=cone(p,vec3(.26,.62,0.),vec3(.26,-.36,0.),.046,.052);
+  float arc=c.y<0.?length(vec2(length(c)-.36,p.z))-.052:9.;d=min(d,arc);d=min(d,cone(p,vec3(-.46,-.36,0.),vec3(-.43,.44,0.),.052,.004));
+  d=min(d,cone(p,vec3(-.435,.27,0.),vec3(-.31,.11,0.),.030,.004)); // the barb
+  vec3 e=p-vec3(.26,.725,0.);d=min(d,length(vec2(length(e.xy)-.085,e.z))-.032);
+  float x=.26+.10*sin((p.y-.80)*2.2);d=min(d,max(length(vec2(p.x-x,p.z-.02))-.011,.80-p.y)*.9); // the line
+  d=min(d,rod((p-vec3(.265,.835,.01))*1.,.030,.026));return d;}
+const float BS=.25;
+vec3 onBlock(vec3 p){vec3 q=p-vec3(-.45,-.17,.0);q.xz=rot(1.02)*q.xz;q.xy=rot(.10)*q.xy;return q;}
+float block(vec3 p){return bx(onBlock(p),vec3(BS),.010);}
+float tone(vec3 p){ // big pixels: an uneven lighter layer on top, earth below
+  vec3 q=onBlock(p),a=abs(q);bool top=a.y>a.x&&a.y>a.z;vec2 f=top?q.xz:a.x>a.z?vec2(q.z,q.y)+vec2(3.*BS,0.):q.xy+vec2(9.*BS,0.);vec2 c=floor(f/BS*4.+.001);float n=h1(c+5.);
+  float grass=top?1.:step(3.-floor(h1(vec2(c.x,2.))*2.2),c.y);vec2 e=abs(fract(f/BS*4.)-.5);return mix(.42+.42*n,.95+.50*n,grass)*mix(1.,.55,smoothstep(.42,.48,max(e.x,e.y)));}
+// ---- a cup
+float cupR(float y){return .085+.345*pow(smoothstep(-.16,.62,y),.62)+.030*smoothstep(.56,.74,y);}
+float cup(vec3 p){float r=length(p.xz),a=atan(p.z,p.x),lobes=.016*cos(a*14.)*smoothstep(-.10,.0,p.y)*smoothstep(.30,.16,p.y);
+  float w=abs(r-cupR(p.y)-lobes)-.018;float d=max(w,max(p.y-.72,-.13-p.y))*.6;d=min(d,length(vec2(r-cupR(.72),p.y-.72))-.028);d=min(d,length(vec2(r-cupR(.34)-.004,p.y-.34))-.014);
+  d=min(d,max(r-(.050+.050*smoothstep(-.32,-.12,p.y)+.10*smoothstep(-.34,-.52,p.y)),abs(p.y+.30)-.22)*.7);d=min(d,length(p-vec3(0,-.27,0))*1.-.092);
+  d=min(d,disc(p-vec3(0,-.545,0),.215,.030,.014));d=min(d,disc(p-vec3(0,-.70,0),.275,.125,.016));d=min(d,disc(p-vec3(0,-.845,0),.335,.030,.012));
+  vec3 q=vec3(abs(p.x),p.yz)-vec3(.435,.345,0.);q.xy=rot(-.25)*q.xy;float k=length(q.xy*vec2(1.12,.86));float hd=length(vec2(k-.205,q.z))-.028;d=min(d,max(hd,cupR(p.y)-r)*.8);return d;}
 float scene(vec3 p,out float id){id=0.;float d;
   if(K==1){d=hourFrame(p);float s=hourSand(p);if(s<d){d=s;id=1.;}return d;}
   if(K==2){d=sieve(p);float s=stones(p);if(s<d){d=s;id=1.;}return d;}
+  if(K==4){d=hook(p);float s=block(p);if(s<d){d=s;id=1.;}return d;}
+  if(K==5)return cup(p);
   return 9.;}
 float map(vec3 p){float i;return scene(p,i);}
 vec3 nrm(vec3 p){vec2 e=vec2(.0016,0.);return normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));}
@@ -49,13 +72,14 @@ vec2 machine(vec2 p){p=rot(.10)*p;float u=p.x/.80,v=p.y/.98,r=pow(abs(u),2.3)+po
 void main(){
   vec2 p=(gl_FragCoord.xy+uJit)/uRes*2.-1.; vec3 res=vec3(0.,.5,0.); // light, depth, density
   vec3 L=normalize(vec3(-.58,.62,.56));
-  if(K==1||K==2){
-    float pitch=K==1?.24:.60,scale=1.10;vec2 c=p/ (1./scale);vec3 sh=K==2?vec3(0.,-.42,0.):vec3(0.);
+  if(K==1||K==2||K>3){
+    float pitch=K==1?.24:K==2?.60:K==4?.16:.30,scale=1.10;vec2 c=p/ (1./scale);vec3 sh=K==2?vec3(0.,-.42,0.):K==4?vec3(-.14,.06,0.):vec3(0.);
     vec3 ro=vec3(c+sh.xy,3.),rd=vec3(0.,0.,-1.);
     mat2 T=rot(pitch);
     vec3 a=ro,b=rd,l=L,v=vec3(0,0,1);a.yz=T*a.yz;b.yz=T*b.yz;l.yz=T*l.yz;v.yz=T*v.yz;
+    if(K>3){mat2 Y=rot(K==4?-.42:.30);a.xz=Y*a.xz;b.xz=Y*b.xz;l.xz=Y*l.xz;v.xz=Y*v.xz;}
     float t=0.,d,id;bool hit=false;for(int i=0;i<220;i++){d=scene(a+b*t,id);if(d<.0007){hit=true;break;}t+=d*.8;if(t>6.)break;}
-    float zt=t;if(hit){vec3 q=a+b*t,n=nrm(q);float li=shade(q,n,l,v);if(K==1&&id>.5)li=li*1.02+.05;if(K==1&&id<.5)li*=.80;if(K==2&&id>.5)li=li*1.22+.05;if(K==2&&id<.5)li*=.80;res=vec3(li,(3.-t)*.5+.5,1.);}
+    float zt=t;if(hit){vec3 q=a+b*t,n=nrm(q);float li=shade(q,n,l,v);if(K==1&&id>.5)li=li*1.02+.05;if(K==4&&id>.5)li=(li*1.05+.07)*tone(q);if(K==4&&id<.5)li=li*1.1+.04;if(K==1&&id<.5)li*=.80;if(K==2&&id>.5)li=li*1.22+.05;if(K==2&&id<.5)li*=.80;res=vec3(li,(3.-t)*.5+.5,1.);}
     if(K==2){ // the mesh, seen where nothing solid is in front of it
       float tm=(-.075-a.y)/b.y;vec3 q=a+b*tm;if(length(q.xz)<.79&&(!hit||tm<t)){vec2 g=abs(fract(q.xz*17.)-.5);float wire=smoothstep(.36,.44,max(g.x,g.y));float so=1.;float tt=.02;for(int i=0;i<30;i++){float h=map(q+vec3(0,.012,0)+l*tt);so=min(so,9.*h/tt);tt+=clamp(h,.01,.08);}so=clamp(so,0.,1.);res=vec3(.20+.42*so,(3.-tm)*.5+.5,wire*.80);zt=tm;}
       // the heap underneath

@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
 test('the story runs from the introduction to the ways to get in touch', async ({ page }) => {
   await page.goto('/about/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('About');
-  await expect(page.locator('main h2')).toHaveText(['2025', 'January 2026', 'March 2026', 'September 2026', 'December 2026', 'Want to talk identity?']);
+  await expect(page.locator('main h2')).toHaveText(['How it started', '2025', 'January 2026', 'March 2026', 'September 2026', 'December 2026', 'Outside work', 'Want to talk identity?']);
   await expect(page.locator('main .more a')).toHaveText(['Read about those two days', 'See how the integration works']);
   const ways = page.locator('.last a');
   await expect(ways).toHaveText(['Get in touch', 'Download resume (PDF)', 'LinkedIn']);

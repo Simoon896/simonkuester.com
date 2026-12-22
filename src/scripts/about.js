@@ -70,7 +70,7 @@ const poly = (x, pts, fill) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? 
 const disc = (x, a, b, rx, ry, fill) => { x.beginPath(); x.ellipse(a, b, rx, ry, 0, 0, 7); x.fillStyle = fill; x.fill(); };
 
 const falling = (a, every, grain) => { for (let i = 0; i < N; i += every) { const [x, y, far, light] = grain(); a.set([x, y, far, 2 + light], i * 4); } return a; };
-const CARVED = ['hourglass', 'sieve', 'prints'], picture = (form) => `/pictures/sand-${form}.webp`;
+const CARVED = ['hook', 'hourglass', 'sieve', 'prints', 'cup'], picture = (form) => `/pictures/sand-${form}.webp`;
 const FORMS = {
   ...Object.fromEntries(CARVED.map((form) => [form, carved])),
   // a thin stream runs through the hourglass, and what passes the sieve rains down on the heap
@@ -111,11 +111,13 @@ const FORMS = {
 // where it stands above them, and how far it turns.
 const STORY = [
   { form: 'print', wide: [0.74, -0.06, 0.88], tall: 0.46, turn: -0.22 },
-  { form: 'cap', wide: [-0.70, 0.02, 0.78], tall: 0.44, turn: 0.24 },
-  { form: 'hourglass', wide: [0.74, -0.02, 0.86], tall: 0.42, turn: 0 },
-  { form: 'sieve', wide: [-0.72, -0.03, 0.86], tall: 0.43, turn: 0 },
-  { form: 'prints', wide: [0.72, 0.00, 0.82], tall: 0.46, turn: 0 },
-  { form: 'steps', wide: [-0.70, 0.00, 0.84], tall: 0.46, turn: 0.10 },
+  { form: 'hook', wide: [-0.72, 0.00, 0.90], tall: 0.44, turn: 0 },
+  { form: 'cap', wide: [0.72, 0.02, 0.78], tall: 0.44, turn: -0.10 },
+  { form: 'hourglass', wide: [-0.74, -0.02, 0.86], tall: 0.42, turn: 0 },
+  { form: 'sieve', wide: [0.72, -0.03, 0.86], tall: 0.43, turn: 0 },
+  { form: 'prints', wide: [-0.72, 0.00, 0.82], tall: 0.46, turn: 0 },
+  { form: 'steps', wide: [0.70, 0.00, 0.84], tall: 0.46, turn: 0.10 },
+  { form: 'cup', wide: [-0.72, 0.00, 0.88], tall: 0.44, turn: 0 },
   { form: 'dunes', wide: [0, -0.20, 1.0], tall: 0.9, sink: -0.26, turn: 0 },
 ];
 

@@ -1,8 +1,8 @@
 // Makes the carved About pictures (public/pictures/sand-*.webp) from the shapes in shader.glsl.
 // Red is the light, green how near, blue how thickly the grains lie. Run from the repo root:
-//   node tools/sculpt/render.mjs [hourglass] [sieve] [prints]
+//   node tools/sculpt/render.mjs [hourglass] [sieve] [prints] [hook] [cup]
 import { readFileSync, writeFileSync } from 'node:fs'; import { chromium } from '@playwright/test';
-const KINDS = { hourglass: 1, sieve: 2, prints: 3 }, S = 560, want = process.argv.slice(2);
+const KINDS = { hourglass: 1, sieve: 2, prints: 3, hook: 4, cup: 5 }, S = 560, want = process.argv.slice(2);
 const src = readFileSync('tools/sculpt/shader.glsl', 'utf8').trim(), relief = readFileSync('public/pictures/fingerprint-relief.webp').toString('base64');
 const b = await chromium.launch({ channel: 'chromium', args: ['--enable-gpu', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('console', (m) => console.log(m.text()));
 for (const [name, kind] of Object.entries(KINDS)) { if (want.length && !want.includes(name)) continue;
