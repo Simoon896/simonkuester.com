@@ -4,9 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Content Manager · Simon Kuester</title>
+    <title>Content Manager | Simon Kuester</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
-    <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
+    <!-- Pinned on purpose: this page can write to the repo, so the browser only runs this exact file.
+         To update, change the version and the hash together:
+         curl -sL https://unpkg.com/@sveltia/cms@VERSION/dist/sveltia-cms.js | openssl dgst -sha384 -binary | base64 -->
+    <script src="https://unpkg.com/@sveltia/cms@5.17.0/dist/sveltia-cms.js" integrity="sha384-yeHt8q2+qE9uRo+cmZHyjbMdPrH/gBd/vfqbrAjCcXYwElrHxVKdm2U0dTrUQzQB" crossorigin="anonymous"></script>
   </body>
 </html>

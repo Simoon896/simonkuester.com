@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
+import { securityHeaders } from './src/lib/headers.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 // Until a case is published or announced, /cases/ only sends visitors to Work,
@@ -24,5 +25,5 @@ export default defineConfig({
   // Project and post pages keep their /projects/<slug>/ and /writing/<slug>/ URLs.
   // Lab became Cases (Dec 2026). public/_redirects also covers anything under /lab/.
   redirects: { '/projects': '/work/', '/writing': '/work/', '/lab': '/cases/' },
-  integrations: [mdx(), sitemap({ filter: (page) => !page.endsWith('/lab/') && (casesLive || !page.endsWith('/cases/')) })],
+  integrations: [mdx(), sitemap({ filter: (page) => !page.endsWith('/lab/') && (casesLive || !page.endsWith('/cases/')) }), securityHeaders()],
 });
