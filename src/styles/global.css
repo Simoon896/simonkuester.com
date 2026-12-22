@@ -107,17 +107,10 @@ img { max-width: 100%; height: auto; }
 .btn:hover { text-decoration: none; opacity: 0.9; }
 
 /* Every inner page is at least one screen tall, so the footer of a short page
-   (the 404, Lab) sits at the bottom instead of floating under the text. */
+   (the 404, Cases) sits at the bottom instead of floating under the text. */
 body[data-section] { min-height: 100svh; display: flex; flex-direction: column; }
 body[data-section] > main { flex: 1 0 auto; }
 body[data-section] > header, body[data-section] > footer { width: 100%; }
-
-/* Single-screen pages (Contact): header, content centred in what's left, footer */
-body[data-fill] { min-height: 100svh; display: flex; flex-direction: column; }
-body[data-fill] > main { flex: 1 0 auto; display: flex; flex-direction: column; }
-body[data-fill] > main > .page { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
-body[data-fill] > header { width: 100%; }
-body[data-fill] > footer { margin-top: 0; width: 100%; }
 
 /* ---------- Long-form text (posts, project write-ups) ---------- */
 .prose p, .prose ul, .prose ol { margin: 0 0 var(--space-3); }
@@ -145,7 +138,7 @@ body[data-fill] > footer { margin-top: 0; width: 100%; }
 .prose code { font-family: var(--font-mono); font-size: 0.9em; }
 .prose :not(pre) > code { background: var(--code-bg); padding: 0.1rem 0.35rem; border-radius: 5px; }
 
-/* ---------- Lab: blobs of flat colour ---------- */
+/* ---------- Cases: blobs of flat colour ---------- */
 
 /* A flat shape of colour behind something, like the balls on the home page. At rest
    it holds still. Pointed at (its row has .moves), or marked .moving, it changes
@@ -203,7 +196,7 @@ html:not(.arrived) .pop::before {
 }
 html:not(.arrived) .pop.moving::before, html:not(.arrived) .moves:hover .pop::before, html:not(.arrived) .moves:focus-visible .pop::before { animation-play-state: running; }
 
-/* a row of small dots, one per step of a season: filled once that step is out */
+/* a row of small dots, one per part of a case: filled once that part is out */
 .trail { display: flex; gap: 0.5rem; align-items: center; list-style: none; margin: 0; padding: 0; }
 .trail li {
   width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 1.5px solid var(--muted);
@@ -222,7 +215,7 @@ html:not(.arrived) .pop.moving::before, html:not(.arrived) .moves:hover .pop::be
    - the header stays exactly where it is,
    - the dot beside the current tab glides to the new tab and changes colour (it is
      its own part, named in Header.astro),
-   - inside Lab, the blob you clicked travels to its place on the next page, and
+   - inside Cases, the blob you clicked travels to its place on the next page, and
    - the page content lifts away while the new content rises a few pixels into place.
    Everything else (the footer, the background) cross-fades. Opacity and short
    transforms only. Reduced motion gets a clean cut. */
@@ -238,11 +231,11 @@ main { view-transition-name: page; }
 ::view-transition-old(page) { animation: vt-page-out 0.2s ease both; }
 ::view-transition-new(page) { animation: vt-page-in 0.6s cubic-bezier(.22, 1, .36, 1) 0.2s both; }
 ::view-transition-group(nav-dot) { animation-duration: 0.6s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
-/* Lab: the blob you clicked travels to its place on the next page */
-::view-transition-group(.lab-blob) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(.3, .8, .2, 1); }
+/* Cases: the blob you clicked travels to its place on the next page */
+::view-transition-group(.case-blob) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(.3, .8, .2, 1); }
 /* a blob with no partner on the other page leaves and arrives with its page */
-::view-transition-old(.lab-blob):only-child { animation: vt-page-out 0.2s ease both; }
-::view-transition-new(.lab-blob):only-child { animation: vt-page-in 0.6s cubic-bezier(.22, 1, .36, 1) 0.2s both; }
+::view-transition-old(.case-blob):only-child { animation: vt-page-out 0.2s ease both; }
+::view-transition-new(.case-blob):only-child { animation: vt-page-in 0.6s cubic-bezier(.22, 1, .36, 1) 0.2s both; }
 /* D2: leaving from far down a page, nothing travels: the old page fades as one
    picture and the new one rises in (html.vt-far is set in BaseLayout) */
 html.vt-far main, html.vt-far .site-header, html.vt-far .nav-dot, html.vt-far [style*='view-transition-name'] { view-transition-name: none !important; }

@@ -1,0 +1,313 @@
+---
+// A case's story on a picture you step through: the picture on the left, what each
+// moment adds on the right (a plain account, a short fact sheet, the report's own
+// words where there are some, and the sources). Told from the defender's side.
+// Without JavaScript the moments are simply listed under the picture.
+import { codeSpans } from '../../lib/story';
+import { STEPS, TALL, WIDE, drawDiagram } from '../../lib/diagrams/midnight-blizzard';
+
+interface Moment { when?: string; title: string; plain: string; facts: { term: string; text: string }[]; quote?: string; sources: string[] }
+interface Props {
+  moments: Moment[];
+  sources: { key: string; name: string; href: string }[];
+  before?: { title: string; plain: string };
+  note?: string;
+  /** the colour for "where it was found" */
+  found: string;
+}
+const { moments, sources, before, note, found } = Astro.props;
+if (moments.length !== STEPS) throw new Error(`This picture has ${STEPS} moments, but the part lists ${moments.length}.`);
+const source = (k: string) => sources.find((s) => s.key === k)!;
+---
+<section class="story" data-steps={moments.length} style={`--found:${found}`} aria-label="What happened, moment by moment">
+  <figure class="story-fig">
+    <div class="story-ctl">
+      <div class="go">
+        <button type="button" class="main blob wide moves" data-go="next">Start</button>
+        <button type="button" data-go="back" disabled>Back</button>
+      </div>
+      <ol class="steps">
+        {moments.map((m, i) => (
+          <li><button type="button" class="blob round" data-go={i + 1} aria-label={`Moment ${i + 1}: ${m.title}`}>{i + 1}</button></li>
+        ))}
+      </ol>
+    </div>
+    <div class="story-pic">
+      <div class="pic-wide" set:html={drawDiagram(WIDE)} />
+      <div class="pic-tall" data-windows={JSON.stringify(TALL.windows)} set:html={drawDiagram(TALL)} />
+    </div>
+    <button type="button" class="whole">Show the whole picture</button>
+    <ul class="key" aria-label="How to read the picture">
+      <li><i></i>exposed</li>
+      <li><i class="mark"></i>the weak setting</li>
+      <li><i class="dash"></i>access that was already there</li>
+      <li><i class="found"></i>where it was found</li>
+    </ul>
+    {note && <p class="note">{note}</p>}
+  </figure>
+
+  <div class="beats" aria-live="polite">
+    {before && (
+      <article data-step="0">
+        <p class="count">Before</p>
+        <h2>{before.title}</h2>
+        <p class="plain">{before.plain}</p>
+      </article>
+    )}
+    {moments.map((m, i) => (
+      <article data-step={i + 1}>
+        <p class="count">Moment {i + 1} of {moments.length}{m.when && `, ${m.when}`}</p>
+        <h2>{m.title}</h2>
+        <p class="plain">{m.plain}</p>
+        {m.facts.length > 0 && (
+          <dl class="facts">
+            {m.facts.map((f) => <div><dt>{f.term}</dt><dd set:html={codeSpans(f.text)} /></div>)}
+          </dl>
+        )}
+        {m.quote && <blockquote class="said"><p>{m.quote}</p></blockquote>}
+        <p class="src">From {m.sources.map((k, j) => <>{j > 0 && ', '}<a href={source(k).href}>{source(k).name}</a></>)}</p>
+      </article>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { elementState, nextLabel, stepAfter } from '../../lib/story';
+
+  const phone = matchMedia('(max-width: 760px)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const num = (v?: string) => (v ? Number(v) : undefined);
+
+  // size each highlight to the words it sits behind (only a visible picture can be measured)
+  function fit(story: Element) {
+    story.querySelectorAll<SVGGElement>('.chip').forEach((c) => {
+      const t = c.querySelector('text'), r = c.querySelector('rect');
+      if (!t || !r) return;
+      const b = t.getBBox();
+      if (!b.width) return;
+      r.setAttribute('x', (b.x - 6).toFixed(1)); r.setAttribute('y', (b.y - 2.5).toFixed(1));
+      r.setAttribute('width', (b.width + 12).toFixed(1)); r.setAttribute('height', (b.height + 5).toFixed(1));
+    });
+  }
+
+  // On a phone the picture is long, so each moment shows the part of it that matters.
+  function frame(story: HTMLElement, step: number) {
+    const tall = story.querySelector<HTMLElement>('.pic-tall');
+    const svg = tall?.querySelector('svg');
+    if (!tall || !svg) return;
+    const windows: number[] = JSON.parse(tall.dataset.windows ?? '[]');
+    svg.dataset.full ??= svg.getAttribute('viewBox') ?? '';
+    // every window is 400 by 450, a slice of the full height
+    const target = story.classList.contains('whole-on') ? svg.dataset.full : `0 ${windows[step] ?? 0} 400 450`;
+    if (svg.getAttribute('viewBox') === target) return;
+    if (calm.matches || !story.classList.contains('ready')) { svg.setAttribute('viewBox', target); return; }
+    svg.classList.add('swap');
+    setTimeout(() => { svg.setAttribute('viewBox', target); svg.classList.remove('swap'); }, 160);
+  }
+
+  function show(story: HTMLElement, step: number) {
+    const total = Number(story.dataset.steps);
+    story.dataset.step = String(step);
+    story.querySelectorAll<SVGElement>('svg [data-since], svg [data-born], svg [data-found]').forEach((el) => {
+      const d = el.dataset;
+      const s = elementState({ since: num(d.since), until: num(d.until), born: num(d.born), found: num(d.found) }, step);
+      el.classList.toggle('on', s.on);
+      el.classList.toggle('now', s.now);
+      el.classList.toggle('unborn', s.unborn);
+      el.classList.toggle('found', s.found);
+    });
+    story.querySelectorAll<HTMLElement>('.beats article').forEach((a) => { a.hidden = Number(a.dataset.step) !== step; });
+    story.querySelectorAll<HTMLButtonElement>('.steps button').forEach((b, i) => {
+      b.classList.toggle('done', i + 1 <= step);
+      b.classList.toggle('moving', i + 1 === step);
+      if (i + 1 === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    const back = story.querySelector<HTMLButtonElement>('[data-go="back"]');
+    const next = story.querySelector<HTMLButtonElement>('[data-go="next"]');
+    if (back) back.disabled = step === 0;
+    if (next) next.textContent = nextLabel(step, total);
+    frame(story, step);
+    fit(story);
+  }
+
+  const stepOf = (story: HTMLElement) => Number(story.dataset.step ?? 0);
+  const go = (story: HTMLElement, to: 'next' | 'back' | number) =>
+    show(story, stepAfter(to, stepOf(story), Number(story.dataset.steps)));
+
+  // One set of listeners for the whole site, so they keep working between pages.
+  document.addEventListener('click', (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    const story = el?.closest<HTMLElement>('.story');
+    if (!story) return;
+    if (el?.closest('.whole')) {
+      story.classList.toggle('whole-on');
+      const b = story.querySelector('.whole');
+      if (b) b.textContent = story.classList.contains('whole-on') ? 'Show one part at a time' : 'Show the whole picture';
+      frame(story, stepOf(story));
+      return;
+    }
+    const b = el?.closest<HTMLElement>('[data-go]');
+    if (!b) return;
+    const g = b.dataset.go!;
+    go(story, g === 'next' || g === 'back' ? g : Number(g));
+  });
+  document.addEventListener('keydown', (e) => {
+    const story = e.target instanceof Element ? e.target.closest<HTMLElement>('.story') : null;
+    if (!story || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    go(story, e.key === 'ArrowRight' ? stepOf(story) + 1 : 'back');
+    e.preventDefault();
+  });
+  const each = (f: (s: HTMLElement) => void) => document.querySelectorAll<HTMLElement>('.story').forEach(f);
+  phone.addEventListener('change', () => each(fit));
+  document.addEventListener('astro:page-load', () => {
+    // the first state goes in without animating, then the picture moves only when asked
+    each((s) => { s.classList.add('still'); show(s, 0); s.classList.add('ready'); void s.offsetWidth; s.classList.remove('still'); });
+    document.fonts?.ready.then(() => each(fit));
+  });
+</script>
+
+<style is:global>
+  /* The picture is wider than the page so its labels stay readable; the buttons and
+     the small print still line up with the text column. */
+  .story {
+    --stage: min(86rem, 100vw - 4rem);
+    --inset: calc((var(--stage) - (min(var(--maxw-page), 100vw) - 2 * var(--space-3))) / 2);
+    width: var(--stage); margin: 0 0 clamp(3.5rem, 7vw, 5.5rem) 50%; translate: -50% 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) 20rem; column-gap: 3rem; align-items: start;
+  }
+  .story-fig { margin: 0; min-width: 0; }
+  .story-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.25rem; margin: 0 0 1.1rem; padding-left: var(--inset); }
+  .story .key, .story .note { margin-left: var(--inset); }
+  .story .go { display: flex; gap: 0.4rem; }
+  .story .go button {
+    font: inherit; font-weight: 500; font-size: 0.95rem; color: var(--ink); background: none; border: 0;
+    padding: 0.3rem 1rem; cursor: pointer; --blob-inset: 0;
+  }
+  .story .go button.main { color: var(--on-colour); }
+  .story .go button:not(.main)::before { opacity: 0; }
+  .story .go button:not(.main):hover { text-decoration: underline; text-underline-offset: 4px; }
+  .story .go button:disabled { visibility: hidden; }
+  .story .steps { display: flex; gap: 0.45rem; list-style: none; margin: 0; padding: 0; }
+  .story .steps button {
+    font: inherit; font-size: 0.9rem; font-weight: 500; font-variant-numeric: lining-nums; cursor: pointer;
+    display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; background: none;
+    color: var(--muted); border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--hairline); --blob-inset: 0;
+    transition: color 0.3s ease;
+  }
+  .story .steps button::before { opacity: 0; transform: scale(0.6); }
+  .story .steps button.done { color: var(--on-colour); box-shadow: none; }
+  .story .steps button.done::before { opacity: 1; transform: none; }
+  .story .steps button.done:not([aria-current]) { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--hl); }
+  .story .steps button.done:not([aria-current])::before { opacity: 0; }
+
+  .story .key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; list-style: none; padding: 0; margin-top: 1rem; margin-bottom: 0; font-size: 0.88rem; }
+  .story .key li { display: flex; align-items: center; gap: 0.5rem; }
+  .story .key i { display: block; width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--hl); }
+  .story .key i.mark { width: 1.5rem; height: 0.8rem; border-radius: 4px; }
+  .story .key i.found { background: var(--found); }
+  .story .key i.dash { width: 1.5rem; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed var(--muted); }
+  .story .note { margin-top: 0.9rem; margin-bottom: 0; font-size: 0.88rem; color: var(--muted); max-width: 46rem; }
+  .story .whole {
+    display: none; font: inherit; font-size: 0.9rem; font-weight: 500; color: var(--ink); background: none; border: 0; padding: 0;
+    margin-top: 0.8rem; cursor: pointer; text-decoration: underline; text-underline-offset: 4px;
+  }
+
+  /* the words for each moment share one spot, so the tallest sets the height */
+  .story .beats { display: grid; }
+  .story.ready .beats > article { grid-area: 1 / 1; transition: opacity 0.35s ease, transform 0.45s cubic-bezier(.22, 1, .36, 1); }
+  .story.ready .beats > article[hidden] { display: block; visibility: hidden; opacity: 0; transform: translateY(10px); transition: none; }
+  .story:not(.ready) .beats { row-gap: 3rem; }
+  .story:not(.ready) .story-ctl { display: none; }
+  .story .count { margin: 0 0 0.6rem; font-size: 0.92rem; font-variant-numeric: lining-nums; }
+  .story .beats h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; font-size: clamp(1.8rem, 2.6vw, 2.2rem); line-height: 1.06; margin: 0 0 0.85rem; text-wrap: balance; }
+  .story .plain { margin: 0; }
+  /* the fact sheet: a term and what's known about it, no rules and no boxes */
+  .story .facts { margin: 1.35rem 0 0; display: grid; row-gap: 0.7rem; font-size: 0.92rem; line-height: 1.45; }
+  .story .facts > div { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: 0.9rem; }
+  .story .facts dt { font-weight: 600; }
+  .story .facts dd { margin: 0; }
+  .story .facts code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 0.1rem 0.35rem; border-radius: 5px; white-space: nowrap; }
+  /* the report's own words, in the display face. No box and no rule down the side. */
+  .story .said { margin: 1.35rem 0 0; padding: 0; border: 0; }
+  .story .said p { font-family: var(--font-display); font-weight: 500; font-size: 1.3rem; line-height: 1.3; margin: 0; text-indent: -0.42em; }
+  .story .src { margin: 1.2rem 0 0; font-size: 0.86rem; color: var(--muted); }
+  .story .src a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- the picture: tonal areas, thin ink lines, the case's colour as a marker ---------- */
+  .story .pic-tall { display: none; }
+  .arch { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; transition: opacity 0.16s ease; }
+  .arch.swap { opacity: 0; }
+  .arch.is-tall { overflow: hidden; }
+  .arch text { fill: var(--ink); font-size: 12.5px; }
+  .arch .panel { fill: color-mix(in srgb, var(--ink) 5%, var(--paper)); }
+  .arch .area { fill: color-mix(in srgb, var(--ink) 10%, var(--paper)); }
+  .arch .t-title { font-size: 15.5px; font-weight: 600; }
+  .arch .t-sub, .arch .t-area, .arch .t-small { fill: var(--muted); }
+  .arch .t-small, .arch .t-state { font-size: 12px; }
+  .arch .t-name { font-size: 13.5px; font-weight: 600; }
+  .arch .t-state { fill: var(--muted); transition: fill 0.3s ease; }
+  .arch .t-state.on { fill: var(--ink); font-weight: 600; }
+  .arch .t-found { opacity: 0; transition: opacity 0.3s ease 0.3s; }
+  .arch .t-found.found { opacity: 1; }
+  .arch .mono text { font-family: var(--font-mono); font-size: 12px; }
+  .arch.is-tall text { font-size: 13.5px; }
+  .arch.is-tall .t-title { font-size: 16.5px; }
+  .arch.is-tall .t-name { font-size: 14.5px; }
+  .arch.is-tall .mono text { font-size: 12.5px; }
+
+  .arch .disc { fill: color-mix(in srgb, var(--ink) 18%, var(--paper)); transition: fill 0.3s ease; }
+  .arch .glyph { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.3s ease; }
+  .arch .node .pop { transform-box: fill-box; transform-origin: center; transition: transform 0.55s cubic-bezier(.3, 1.5, .5, 1) 0.4s, opacity 0.3s ease 0.4s; }
+  .arch .node.on .disc { fill: var(--hl); transition-delay: 0.4s; }
+  .arch .node.on .glyph { stroke: var(--on-colour); transition-delay: 0.4s; }
+  .arch .node.unborn .pop { opacity: 0; transform: scale(0.4); transition-delay: 0s; }
+  .arch text[data-born], .arch .chip[data-born] { transition: opacity 0.3s ease 0.5s; }
+  .arch text.unborn, .arch .chip.unborn { opacity: 0; transition-delay: 0s; }
+  .arch .mini circle { fill: color-mix(in srgb, var(--ink) 18%, var(--paper)); }
+  .arch .netdot { fill: var(--muted); transition: fill 0.3s ease; }
+  .arch .netdot.on { fill: var(--ink); }
+  .arch .link { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 1.5 4; stroke-linecap: round; }
+
+  /* a line: thin ink, with the case's colour laid over it once it's part of the story */
+  .arch .edge path { fill: none; stroke-linejoin: round; }
+  .arch .edge .line { stroke: var(--ink); stroke-width: 1.4; opacity: 0; transition: opacity 0.25s ease; }
+  .arch .edge .hl { stroke: var(--hl); stroke-width: 7; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.55s ease, opacity 0.05s linear; }
+  .arch .edge .head { fill: var(--ink); stroke: none; opacity: 0; transition: opacity 0.2s ease 0.45s; }
+  .arch .edge.on .line, .arch .edge.on .head { opacity: 1; }
+  .arch .edge.on .hl { stroke-dashoffset: 0; opacity: 1; }
+  .arch .edge.standing .line { opacity: 1; stroke: var(--muted); stroke-dasharray: 4 4; }
+  .arch .edge.standing.on .line { stroke: var(--ink); stroke-dasharray: none; }
+
+  /* the weak setting itself: its name on a flat mark of the case's colour */
+  .arch .chip rect { fill: var(--hl); opacity: 0; transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(0.5); transition: opacity 0.25s ease, transform 0.45s cubic-bezier(.22, 1, .36, 1); }
+  .arch .chip text { transition: fill 0.25s ease, opacity 0.3s ease; }
+  .arch .chip.on rect { opacity: 1; transform: none; transition-delay: 0.45s; }
+  .arch .chip.on text { fill: var(--on-colour); font-weight: 600; transition-delay: 0.45s; }
+  .arch .chip.late text { opacity: 0; }
+  .arch .chip.late.on text { opacity: 1; }
+
+  .arch .mbox rect { fill: none; stroke: var(--muted); stroke-width: 1.3; transition: fill 0.3s ease, stroke 0.3s ease; }
+  .arch .mbox path { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.3s ease; }
+  .arch .mbox.on rect { fill: var(--hl); stroke: var(--hl); transition-delay: var(--d, 0ms); }
+  .arch .mbox.on path { stroke: var(--on-colour); transition-delay: var(--d, 0ms); }
+  .arch .log.found .disc { fill: var(--found); }
+  .arch .log.found .glyph { stroke: var(--on-colour); }
+
+  @media (max-width: 1100px) {
+    .story { width: auto; margin-left: 0; translate: none; grid-template-columns: minmax(0, 1fr); row-gap: 2rem; --inset: 0px; }
+    .story .facts > div { grid-template-columns: 7rem minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .story .pic-wide { display: none; }
+    /* drawn for a phone: on anything wider, keep it at phone size so the words stay small */
+    .story .pic-tall { display: block; max-width: 28rem; }
+    .story.ready .whole { display: inline; }
+    .story .steps { gap: 0.35rem; }
+    .story .steps button { width: 1.8rem; height: 1.8rem; }
+  }
+  .story.still .arch, .story.still .arch * { transition: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .arch, .arch * { transition: none !important; }
+    .story .beats > article { transition: none !important; }
+  }
+</style>

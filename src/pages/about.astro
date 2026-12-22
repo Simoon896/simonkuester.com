@@ -1,105 +1,51 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-
-const role = 'Cybersecurity Engineering Associate';
-
-const experience = [
-  {
-    period: 'Mar 2026 – present',
-    role,
-    org: 'Genix Cyber',
-    note: "I maintain and optimize the detection rules in Argus, tuning them to cut down noise and testing them against real attack techniques so they still fire when they should. I also work on Argus NHIAM, our platform for managing non-human identities like AI agents, and I manage the technical side of our StrongDM partnership. I built the integration that brings StrongDM session logs into Argus, so actions on shared privileged accounts trace back to the real person. On the pre-sales side, I give Argus demos to prospective clients and partners, from technical deep dives for security teams to high-level walkthroughs for non-technical audiences.",
-  },
-  {
-    period: 'Jan 2026 – Mar 2026',
-    role: 'Cybersecurity Engineering Intern',
-    org: 'Genix Cyber',
-    note: 'I built and tested detection use cases across a bunch of MITRE ATT&CK techniques, and put together an automated malware-response workflow (file-integrity monitoring, VirusTotal, and custom YARA rules) that deletes a malicious file within seconds of catching it, no analyst needed.',
-  },
-];
-
-const certs = ['CompTIA Security+', 'StrongDM Deployment Expert', 'CompTIA A+'];
+// About: a story told in sand. Each chapter is a [data-part] section, and the grains
+// form the picture that goes with it. The pictures are listed in the same order in
+// STORY, in src/scripts/about.js: add, remove or move a chapter in both places.
+import SceneLayout from '../layouts/SceneLayout.astro';
+import SceneMenu from '../components/SceneMenu.astro';
 ---
-<BaseLayout title="About" description={`About Simon Kuester, a ${role.toLowerCase()} at Genix Cyber working on detection, automation, and privileged access.`}>
-  <div class="page">
-    <h1 class="visually-hidden">About</h1>
-    <p class="statement">I'm a cybersecurity engineering associate at Genix Cyber, working on identity and access management for both people and AI agents.</p>
-
-    <div class="cols">
-      {/* Left column: the fact sheet follows you down the page, and a small contact
-          block sits at the very bottom, level with the end of the text, so the
-          column isn't left empty under the fact sheet at the end of the page. */}
-      <div class="side">
-        <div class="rail-hold">
-          <aside class="rail" aria-label="At a glance">
-            <dl>
-              <div><dt>Role</dt><dd>{role}</dd></div>
-              <div><dt>Company</dt><dd>Genix Cyber</dd></div>
-              <div><dt>Education</dt><dd>B.S. in Cybersecurity, University of North Georgia (2025, 3.84 GPA)</dd></div>
-              <div><dt>Certifications</dt><dd><ul>{certs.map((c) => <li>{c}</li>)}</ul></dd></div>
-            </dl>
-            <p class="after"><a class="btn" href="/resume.pdf">Download resume (PDF)</a></p>
-          </aside>
-        </div>
-        <div class="reach">
-          <p class="label">Get in touch</p>
-          <ul>
-            <li><a href="mailto:simonkuester@gmail.com">simonkuester@gmail.com</a></li>
-            <li><a href="https://www.linkedin.com/in/simonkuester/">LinkedIn</a></li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="essay">
-        <p>Day to day, I work on Argus, our converged cybersecurity platform. It brings threat
-          detection and identity together in one place instead of spreading them across a bunch
-          of separate tools. Most of my work is maintaining and testing the detection side. I keep
-          our rules tuned so they catch real threats without burying the team in noise, and I test
-          them against real attack techniques to make sure they still fire when they should. I
-          also help with the general upkeep of the platform so it keeps running smoothly.</p>
-
-        <p>Most of my focus now is on identity. I manage the technical side of our StrongDM
-          partnership, which is where I got into IAM and PAM, and lately I've been working on
-          Argus NHIAM, our platform for managing non-human identities like AI agents.</p>
-
-        <h2 class="serif-h2">Experience</h2>
-        <ol class="jobs">
-          {experience.map((e) => (
-            <li>
-              <h3>{e.role}</h3>
-              <p class="where">{e.org}, {e.period}</p>
-              <p>{e.note}</p>
-            </li>
-          ))}
-        </ol>
-
-        <h2 class="serif-h2">Outside work</h2>
-        <p>Outside of my day to day work, I love to play video games! I'm a Top 100 tank player
-          in Overwatch, and I've played collegiate Marvel Rivals, taking 1st in the PBC and 2nd
-          in the country in the NECC.</p>
-      </div>
-    </div>
+<SceneLayout title="About" description="About Simon Kuester, a cybersecurity engineer at Genix Cyber working on detection, automation, and privileged access.">
+  <div class="long" data-scene="about">
+    <div class="backdrop"><canvas data-ref="cv" aria-hidden="true"></canvas></div>
+    <SceneMenu />
+    <main id="main" class="story">
+      <section class="part open" data-part><div class="words" data-words><h1 class="title grained">About</h1></div></section>
+      <section class="part left" data-part><div class="words" data-words>
+        <p class="lead">Hi, I'm Simon. I work on identity: who gets access to what, and how you prove who used it.</p>
+        <p class="sub">Cybersecurity Engineer at Genix Cyber</p>
+      </div></section>
+      <section class="part right" data-part><div class="words" data-words>
+        <h2>2025</h2>
+        <p class="sub">B.S. in Cybersecurity, University of North Georgia</p>
+        <p>I finished with a 3.84 GPA and picked up CompTIA A+ the same year. Security+ and StrongDM Deployment Expert came a few months later.</p>
+      </div></section>
+      <section class="part left" data-part><div class="words" data-words>
+        <h2>January 2026</h2>
+        <p class="sub">Cybersecurity Engineering Intern</p>
+        <p>I built a workflow that deals with malware on its own. A new file lands, VirusTotal and my own YARA rules check it, and if it's malicious it's gone within seconds. No analyst needed.</p>
+      </div></section>
+      <section class="part right" data-part><div class="words" data-words>
+        <h2>March 2026</h2>
+        <p class="sub">Cybersecurity Engineering Associate</p>
+        <p>Argus is our cybersecurity platform. It keeps watch over threats and identity in one place. I tune its rules so they catch what's real without burying the team in noise, then test them against real attack techniques to make sure they still fire.</p>
+      </div></section>
+      <section class="part left" data-part><div class="words" data-words>
+        <h2>September 2026</h2>
+        <p class="sub">Identity Week America, Washington, D.C.</p>
+        <p>I spent two days demoing Argus and NHIAM, our platform for AI agents and other non-human identities. Most of the floor was about proving a person is who they say they are. We were there for identities that aren't people at all.</p>
+        <p class="quote">Having an identity and having access are two different things.</p>
+      </div></section>
+      <section class="part right" data-part><div class="words" data-words>
+        <h2>December 2026</h2>
+        <p class="sub">Cybersecurity Engineer</p>
+        <p>When a team shares one admin account, it's hard to say who did what. I built the integration between StrongDM and Argus that follows every action back to a real person.</p>
+        <p>Identity and access is the direction I want to take my career.</p>
+      </div></section>
+      <section class="part last" data-part><div class="words" data-words>
+        <h2>Want to talk identity?</h2>
+        <p class="ways"><a class="inline" href="/contact/">Get in touch</a> <a class="inline" href="/resume.pdf">Download resume (PDF)</a> <a class="inline" href="https://www.linkedin.com/in/simonkuester/">LinkedIn</a></p>
+      </div></section>
+    </main>
   </div>
-</BaseLayout>
-
-<style>
-  .essay p { margin: 0 0 var(--space-3); }
-  .essay > p:last-child { margin-bottom: 0; } /* so the text and the contact block end on the same line */
-
-  /* the left column runs the full height of the text; the fact sheet sticks inside
-     the top part (.rail-hold), so it stops above the contact block and never covers it */
-  .side { display: flex; flex-direction: column; }
-  .rail-hold { flex: 1; }
-  .reach { padding-top: 3rem; font-size: 0.95rem; line-height: 1.5; }
-  .reach .label { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.1rem; }
-  .reach ul { list-style: none; margin: 0; padding: 0; }
-  .reach a { overflow-wrap: anywhere; }
-  @media (max-width: 900px) { .reach { display: none; } } /* one column: the footer's links are right below */
-  .jobs { list-style: none; margin: 0; padding: 0; }
-  .jobs li + li { margin-top: 2rem; }
-  .jobs h3 {
-    font-family: var(--font-display); font-weight: 600; font-size: 1.5rem;
-    letter-spacing: 0; line-height: 1.15; margin: 0;
-  }
-  .jobs .where { color: var(--muted); font-size: 0.92rem; margin: 0.15rem 0 0.7rem; }
-</style>
+</SceneLayout>

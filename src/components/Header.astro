@@ -1,14 +1,14 @@
 ---
 import ThemeToggle from './ThemeToggle.astro';
 import { navSections, sectionForPath } from '../lib/sections';
-import { labIsLive } from '../lib/lab-content';
+import { casesAreLive } from '../lib/cases-content';
 
 // The current section's link is in full ink and followed by a dot in its colour.
 // That marker is how an inner page says where you are, in place of a page title.
 // The dot is a real element with its own view-transition-name, so when you move
 // between tabs it glides from one link to the next and changes colour on the way.
 const current = sectionForPath(Astro.url.pathname);
-const sections = navSections(await labIsLive());
+const sections = navSections(await casesAreLive());
 ---
 <header class="site-header">
   <a class="wordmark" href="/">Simon Kuester</a>
@@ -57,16 +57,16 @@ const sections = navSections(await labIsLive());
     .wordmark { font-size: 1.05rem; }
     .nav-dot { left: 50%; bottom: -0.62em; margin-left: -0.22em; }
   }
-  @media (max-width: 389px) {
-    .site-header { gap: 0.6rem; }
-    nav ul { gap: 0.6rem; }
+  @media (max-width: 400px) {
+    .site-header { gap: 0.5rem; }
+    nav ul { gap: 0.5rem; }
     nav a { font-size: 0.82rem; }
   }
-  @media (max-width: 350px) {
-    .site-header { gap: 0.5rem; padding-inline: 0.75rem; }
-    nav ul { gap: 0.45rem; }
-    nav a { font-size: 0.78rem; }
-    .wordmark { font-size: 0.95rem; }
+  @media (max-width: 359px) {
+    .site-header { gap: 0.45rem; padding-inline: 0.65rem; }
+    nav ul { gap: 0.38rem; }
+    nav a { font-size: 0.77rem; }
+    .wordmark { font-size: 0.92rem; }
     .site-header :global(#theme-toggle) { width: 2.1rem; height: 2.1rem; }
   }
 

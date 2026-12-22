@@ -2,5 +2,9 @@
 # Project and post pages keep their /projects/<slug>/ and /writing/<slug>/ URLs.
 /projects/ /work/ 301
 /writing/ /work/ 301
-# No rule for /lab/: it's a real page now. Until a season is published the page
-# itself sends visitors to Work.
+# Lab became Cases (Dec 2026): the old address and anything under it go to Cases.
+/lab /cases/ 301
+/lab/ /cases/ 301
+/lab/* /cases/ 301
+# No rule for /cases/: it's a real page. Until a case is published or announced
+# the page itself sends visitors to Work.

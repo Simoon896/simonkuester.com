@@ -1,0 +1,107 @@
+---
+// A picture from the earlier "leftover access" idea, kept as the pattern for a
+// case picture with a "Try it" switch; no case uses it right now. Each dot stands for something in a
+// company's directory; the blob is what one person's account can reach. Three
+// states to try: the person works here, the person has left (the point: nothing
+// about the account changes), and the account after a proper offboarding.
+// An illustration only: it shows the idea, not numbers from a real tenant.
+const COLS = 10;
+const ROWS = 6;
+// the dots this account can reach: columns 2-6, rows 1-4
+const reached = (c: number, r: number) => c >= 2 && c <= 6 && r >= 1 && r <= 4;
+const dots = Array.from({ length: ROWS * COLS }, (_, i) => {
+  const c = i % COLS, r = Math.floor(i / COLS);
+  // how long the blob takes to pull back from this dot, in ms (the edge goes first)
+  const delay = Math.round(Math.max(0, 3.4 - Math.hypot(c - 4, r - 2.5)) * 70);
+  return { in: reached(c, r), delay };
+});
+const states = [
+  { id: 'here', label: 'Works here', says: 'The account reaches what the job needs: mail, a few groups, a couple of apps.' },
+  { id: 'left', label: 'Has left', says: 'The person is gone. The account, its groups and its apps are exactly as they were.' },
+  { id: 'off', label: 'Offboarded', says: 'Account off, sessions ended, groups and apps removed. Nothing is left behind.' },
+];
+---
+<figure class="leftover" data-state="here">
+  <div class="switch" role="group" aria-label="What happened to the person">
+    <span class="try">Try it:</span>
+    {states.map((s) => (
+      <button type="button" class="blob wide" data-state={s.id} aria-pressed={s.id === 'here' ? 'true' : 'false'}>{s.label}</button>
+    ))}
+  </div>
+
+  <div class="field" aria-hidden="true">
+    <i class="reach"></i>
+    {dots.map((d) => <b class:list={{ in: d.in }} style={`--d:${d.delay}ms`}></b>)}
+  </div>
+
+  <figcaption>
+    <div class="sayings">
+      {states.map((s) => <p class="says" data-for={s.id} hidden={s.id !== 'here'}>{s.says}</p>)}
+    </div>
+    <p class="note">An illustration, not a count. Each dot stands for a mailbox, group, app or file share.</p>
+  </figcaption>
+</figure>
+
+<script>
+  // One listener for the whole site, so it keeps working after moving between pages.
+  document.addEventListener('click', (e) => {
+    const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('.leftover .switch button') : null;
+    const figure = button?.closest<HTMLElement>('.leftover');
+    if (!button || !figure) return;
+    const state = button.dataset.state ?? 'here';
+    figure.dataset.state = state;
+    figure.querySelectorAll('.switch button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    figure.querySelectorAll<HTMLElement>('.says').forEach((p) => { p.hidden = p.dataset.for !== state; });
+  });
+</script>
+
+<style>
+  .leftover { margin: 0; }
+  .switch { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 2.4rem; font-size: 0.95rem; }
+  .try { margin-right: 0.6rem; }
+  .switch button {
+    font: inherit; font-weight: 500; color: var(--ink); background: none; border: 0;
+    padding: 0.25rem 0.9rem; cursor: pointer; --blob-inset: 0; transition: color 0.3s ease;
+  }
+  .switch button::before { opacity: 0; transform: scale(0.6); }
+  .switch button[aria-pressed='true'] { color: var(--on-colour); }
+  .switch button[aria-pressed='true']::before { opacity: 1; transform: none; }
+  .switch button[aria-pressed='false']:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  .field { position: relative; display: grid; grid-template-columns: repeat(10, 1fr); aspect-ratio: 10 / 6; isolation: isolate; }
+  .field b { display: grid; place-items: center; }
+  .field b::after {
+    content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--muted);
+    transition: background-color 0.25s ease, scale 0.25s ease;
+  }
+  /* coming back, the dots wait for the colour to return before they turn dark */
+  .field b.in::after { background: var(--on-colour); scale: 1.15; transition-delay: 0.3s; }
+
+  /* what the account can reach */
+  .reach {
+    position: absolute; z-index: -1; left: 17%; top: 10%; width: 56%; height: 80%;
+    background: var(--hl); border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%;
+    transition: scale 0.9s cubic-bezier(.3, 1.2, .5, 1), opacity 0.3s ease;
+    animation: reach-shape 5s ease-in-out infinite;
+  }
+  @keyframes reach-shape {
+    0%, 100% { border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%; }
+    33% { border-radius: 44% 56% 40% 60% / 60% 44% 56% 40%; }
+    66% { border-radius: 52% 48% 62% 38% / 42% 56% 44% 58%; }
+  }
+  /* has left: nothing changes, which is the problem. Offboarded: it's gone. */
+  [data-state='off'] .reach { scale: 0; opacity: 0; transition: scale 0.9s cubic-bezier(.5, -0.2, .3, 1), opacity 0.5s ease 0.4s; }
+  [data-state='off'] .field b.in::after { background: var(--muted); scale: 1; transition-delay: var(--d); }
+
+  figcaption { margin-top: 2.4rem; }
+  /* the three captions share one spot, so the tallest sets the height and nothing below moves */
+  .sayings { display: grid; margin-bottom: 0.25rem; }
+  .says { grid-area: 1 / 1; margin: 0; font-weight: 500; }
+  .says[hidden] { display: block; visibility: hidden; }
+  .note { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reach { animation: none; }
+    .reach, .field b.in::after, [data-state='off'] .field b.in::after { transition-delay: 0s; }
+  }
+</style>

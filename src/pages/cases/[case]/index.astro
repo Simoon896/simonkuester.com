@@ -1,0 +1,146 @@
+---
+// A case: the overview (with a picture you can try, when it has one), the goal,
+// what will exist by the end, then the parts. Each part has its own colour.
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import LeftoverAccess from '../../../components/cases/LeftoverAccess.astro';
+import { loadCases } from '../../../lib/cases-content';
+import { STATE_LABEL, caseColour, casePlan, partColour, partHref } from '../../../lib/cases';
+
+export async function getStaticPaths() {
+  const { cases, parts } = await loadCases();
+  // a case with no parts planned yet is only a line on the Cases page
+  return cases
+    .filter((c) => casePlan(c, parts).length > 0)
+    .map((c) => ({ params: { case: c.id }, props: { entry: c, parts } }));
+}
+
+const { entry, parts } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const plan = casePlan(entry, parts);
+const colour = caseColour(entry, parts);
+const pictures = { 'leftover-access': LeftoverAccess };
+const Picture = d.picture ? pictures[d.picture] : undefined;
+---
+<BaseLayout title={d.title} description={d.summary} type="article">
+  <div class="page" style={`--hl:${colour}`}>
+    <p class="where"><a href="/cases/">Cases</a>, case {d.number}</p>
+    <div class="top">
+      <p class="num blob round moving" style={`view-transition-name:case-${d.number};view-transition-class:case-blob`} aria-hidden="true">{d.number}</p>
+      <h1>{d.title}</h1>
+    </div>
+
+    <section class:list={['problem', { 'with-picture': !!Picture }]} aria-label="Overview">
+      <div class="prose">
+        <Content />
+        {d.question && <p class="ask">{d.question}</p>}
+      </div>
+      {Picture && <div style={`--hl:${partColour(entry, 1)}`}><Picture /></div>}
+    </section>
+
+    {d.goal && (
+      <section class="goal">
+        <h2>The goal</h2>
+        <p class="aim">{d.goal}</p>
+        {d.wins.length > 0 && (
+          <ul class="wins">
+            {d.wins.map((w) => {
+              const got = plan[w.part - 1]?.state === 'published';
+              return (
+                <li class:list={{ got }} style={`--hl:${partColour(entry, w.part)}`}>
+                  <span class="mark" aria-hidden="true"></span>
+                  <span>{w.text}<small>{got ? 'Done in' : 'Comes with'} part {w.part}</small></span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    )}
+
+    <section class="parts">
+      <h2>The parts</h2>
+      {plan.map((p, i) => {
+        const Row = p.entry ? 'a' : 'div';
+        const shown = !!p.entry || p.state === 'next';
+        return (
+          <Row class:list={['ep', 'moves', { out: shown }]} href={p.entry ? partHref(entry, p.entry) : undefined} style={`--hl:${p.colour}`}>
+            <div>
+              <p
+                class:list={['num', 'blob', 'round', { pop: shown, moving: p.state === 'next' }]}
+                style={`--i:${i};view-transition-name:case-part-${p.n};view-transition-class:case-blob`}
+              >{p.n}</p>
+              <p class="state">{STATE_LABEL[p.state]}</p>
+            </div>
+            <div>
+              <h3><span class="blob wide sweep"><span>{p.title}</span></span></h3>
+              <p class="summary">{p.summary}</p>
+            </div>
+          </Row>
+        );
+      })}
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .where { margin: clamp(1.75rem, 4vw, 3rem) 0 1.5rem; font-size: 0.95rem; }
+  .where a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+  .top {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 2.25rem;
+    align-items: center; margin-bottom: clamp(3rem, 6vw, 5rem);
+  }
+  .num {
+    font-family: var(--font-display); font-weight: 600; font-variant-numeric: lining-nums; line-height: 1;
+    display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin: 0; --blob-inset: 0;
+  }
+  .top .num { font-size: clamp(3.4rem, 7vw, 5.2rem); }
+  h1 {
+    font-size: clamp(2.3rem, 5.2vw, 3.9rem); line-height: 1.04; letter-spacing: -0.005em;
+    margin: 0; max-width: 14em; text-wrap: balance;
+  }
+
+  section { margin-bottom: clamp(3.5rem, 7vw, 5.5rem); }
+  h2 { font-family: var(--font-display); font-weight: 600; font-size: 2rem; letter-spacing: 0; line-height: 1.1; margin: 0 0 1.25rem; }
+
+  /* the overview: words, beside a picture when the case has one */
+  .problem .prose { max-width: var(--maxw-prose); }
+  .problem.with-picture { display: grid; grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); column-gap: 4.5rem; align-items: center; }
+  .ask { font-family: var(--font-display); font-weight: 600; font-size: 1.6rem; line-height: 1.25; margin: 1.5rem 0 0; }
+
+  /* the goal and what exists by the end */
+  .aim { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.7rem, 3.2vw, 2.4rem); line-height: 1.18; max-width: 22em; margin: 0 0 2rem; }
+  .wins { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 24rem)); gap: 1rem 3.5rem; }
+  .wins li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); column-gap: 0.9rem; align-items: start; }
+  .mark { width: 1.15rem; height: 1.15rem; margin-top: 0.32rem; border: 1.5px solid var(--muted); border-radius: 50%; }
+  .got .mark { background: var(--hl); border-color: var(--hl); border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%; }
+  .wins small { display: block; font-size: 0.9rem; color: var(--muted); }
+
+  /* the parts */
+  .ep {
+    display: grid; grid-template-columns: 9rem minmax(0, 1fr); column-gap: 3rem;
+    align-items: center; padding-block: 1.75rem; color: var(--ink);
+  }
+  a.ep:hover { text-decoration: none; }
+  .ep .num { font-size: clamp(3rem, 5.6vw, 4.2rem); transition: color 0.3s ease; }
+  .ep:not(.out) .num { color: var(--muted); }
+  .ep:not(.out) .num::before { opacity: 0; transform: scale(0.5); }
+  .ep:not(.out):hover .num { color: var(--on-colour); }
+  .ep:not(.out):hover .num::before { opacity: 1; transform: none; }
+  .state { margin: 0.5rem 0 0; font-size: 0.92rem; }
+  h3 {
+    font-family: var(--font-display); font-weight: 600; letter-spacing: -0.005em;
+    font-size: clamp(1.6rem, 2.9vw, 2.2rem); line-height: 1.1; margin: 0 0 0.6rem;
+  }
+  .summary { margin: 0; max-width: 38rem; }
+
+  @media (max-width: 900px) {
+    .top { grid-template-columns: 1fr; row-gap: 1.25rem; }
+    .problem.with-picture { grid-template-columns: minmax(0, 1fr); row-gap: 2.5rem; }
+    .wins { grid-template-columns: 1fr; }
+    .ep { grid-template-columns: 4.6rem minmax(0, 1fr); column-gap: 1.25rem; align-items: start; }
+    .ep .num { font-size: 2.6rem; }
+  }
+</style>

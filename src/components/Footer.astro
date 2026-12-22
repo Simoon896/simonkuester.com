@@ -3,12 +3,12 @@
 // left (the way onward, now that pages no longer end with big section links), and
 // where else to find Simon on the right. No copyright line.
 import { navSections, sectionForPath } from '../lib/sections';
-import { labIsLive } from '../lib/lab-content';
+import { casesAreLive } from '../lib/cases-content';
 
 const current = sectionForPath(Astro.url.pathname);
 const pages = [
   { href: '/', label: 'Home', current: false },
-  ...navSections(await labIsLive()).map((s) => ({ href: s.href, label: s.label, current: s.id === current })),
+  ...navSections(await casesAreLive()).map((s) => ({ href: s.href, label: s.label, current: s.id === current })),
 ];
 const socials = [
   { href: 'https://www.linkedin.com/in/simonkuester/', label: 'LinkedIn' },

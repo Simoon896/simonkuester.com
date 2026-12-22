@@ -1,5 +1,5 @@
 // Build-time helper: read the pixel size of an image in public/ so pages can set
-// width and height (no layout jump while it loads) and spot logo-shaped covers.
+// width and height (no layout jump while it loads).
 // Reads only the file header. Handles PNG and JPEG, which is all the site uses.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,8 +36,4 @@ export function publicImageSize(src: string): ImageSize | null {
     return null;
   }
   return pngSize(buf) ?? jpegSize(buf);
-}
-
-export function isLogoShaped(size: ImageSize): boolean {
-  return size.width / size.height > 2.2;
 }

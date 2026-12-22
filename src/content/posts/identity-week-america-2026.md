@@ -6,6 +6,9 @@ tags: ["identity", "nhi", "argus", "conferences"]
 coverImage: /uploads/identity-week-2026/argus-booth.jpg
 coverAlt: "The Genix Cyber booth at Identity Week America, with Argus banners and a demo screen behind the table"
 draft: false
+print: photo
+printPhoto: /uploads/identity-week-2026/dc-sunset.jpg
+printShift: 0.09
 ---
 
 Earlier this week I was in Washington, D.C. for Identity Week America! It ran September 2nd and 3rd at the Walter E. Washington Convention Center, and I was there with Genix Cyber to demo Argus. Here's how it went, what we showed, and what I took away from it.
@@ -13,6 +16,8 @@ Earlier this week I was in Washington, D.C. for Identity Week America! It ran Se
 ## The booth
 
 We were at booth 728 with the full setup: banners, a demo screen, and a table covered in Argus swag. Most of my time went to walking people through Argus on that screen. Argus is our converged cybersecurity platform, which means threat detection and identity sit in one place instead of being spread across a pile of separate tools.
+
+![The Genix Cyber booth at Identity Week America, with Argus banners and a demo screen behind the table](/uploads/identity-week-2026/argus-booth.jpg)
 
 Explaining something out loud to a stranger in two minutes is a lot harder than building it. You find out fast which parts you actually understand!
 

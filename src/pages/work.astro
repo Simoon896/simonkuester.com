@@ -1,94 +1,46 @@
 ---
-// Work: projects and writing on one page, straight into the list with
-// no opening sentence. No cards, no borders and no pictures: each entry is an open row with
-// its date on the left and a serif title and summary beside it. The pictures live
-// on the project and post pages themselves.
-// Pointing at a row runs a blob of colour across its title, the same highlight the
-// Lab uses. The rows share out the colours of the Work ball, light end to dark end.
+// Work: the print wall. Projects on the left, writing on the right, newest first, each
+// with its picture printed in ink dots (src/lib/prints.ts picks it). One canvas lies over
+// the whole wall and draws them all.
 import { getCollection } from 'astro:content';
-import BaseLayout from '../layouts/BaseLayout.astro';
+import SceneLayout from '../layouts/SceneLayout.astro';
+import SceneMenu from '../components/SceneMenu.astro';
+import SceneFooter from '../components/SceneFooter.astro';
+import PrintBox from '../components/PrintBox.astro';
 import FormattedDate from '../components/FormattedDate.astro';
-import { mixHex, sectionEnds } from '../lib/sections';
+import { byNewest, printFor } from '../lib/prints';
 
-const projects = (await getCollection('projects'))
-  .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+const projects = (await getCollection('projects')).sort((a, b) => byNewest(a.data, b.data));
 const posts = (await getCollection('posts', ({ data }) => !data.draft))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
-const groups = [
-  {
-    heading: 'Projects',
-    rows: projects.map((p) => ({
-      href: `/projects/${p.id}/`, title: p.data.title, summary: p.data.summary,
-      when: p.data.period, date: undefined as Date | undefined,
-      tools: p.data.tools.join(', '),
-    })),
-  },
-  {
-    heading: 'Writing',
-    rows: posts.map((p) => ({
-      href: `/writing/${p.id}/`, title: p.data.title, summary: p.data.summary,
-      when: undefined as string | undefined, date: p.data.date,
-      tools: '',
-    })),
-  },
-].filter((g) => g.rows.length > 0);
-
-const [light, dark] = sectionEnds('work');
-const total = groups.reduce((n, g) => n + g.rows.length, 0);
-let seen = 0;
-const colourFor = () => mixHex(light, dark, total > 1 ? (seen++) / (total - 1) * 0.8 : 0);
-const coloured = groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, colour: colourFor() })) }));
+// The papers alternate like a checkerboard: projects start on the page's own colour,
+// writing on the opposite one.
+const columns = [
+  { title: 'Projects', tiles: projects.map((p, i) => ({ href: `/projects/${p.id}/`, name: p.data.title, when: p.data.period, print: printFor(p.data), other: i % 2 === 1 })) },
+  { title: 'Writing', tiles: posts.map((p, i) => ({ href: `/writing/${p.id}/`, name: p.data.title, when: p.data.date, print: printFor(p.data), other: i % 2 === 0 })) },
+];
 ---
-<BaseLayout title="Work" description="Projects and writing by Simon Kuester: detection engineering, security automation, and identity.">
-  <div class="page">
-    <h1 class="visually-hidden">Work</h1>
-    {coloured.map((g) => (
-      <section>
-        <h2 class="group">{g.heading}</h2>
-        {g.rows.map((r) => (
-          <article class="row moves" style={`--hl:${r.colour}`}>
-            <p class="when">{r.date ? <FormattedDate date={r.date} /> : r.when}</p>
-            <div class="main">
-              <h3><a href={r.href}><span class="blob wide sweep"><span>{r.title}</span></span></a></h3>
-              <p class="summary">{r.summary}</p>
-              {r.tools && <p class="tools">{r.tools}</p>}
-            </div>
-          </article>
+<SceneLayout title="Work" description="Projects and writing by Simon Kuester: detection engineering, security automation, and identity.">
+  <div data-scene="print">
+    <SceneMenu />
+    <main id="main" class="wall-page">
+      <h1 class="sr-only">Work</h1>
+      <div class="wall">
+        <canvas class="print" data-ref="cv" aria-hidden="true"></canvas>
+        {columns.map((c) => (
+          <section>
+            <h2>{c.title}</h2>
+            {c.tiles.map(({ href, name, when, print, other }) => (
+              <a class:list={['tile', { other }]} href={href}>
+                {print && <PrintBox as="span" print={print} other={other} />}
+                <span class="cap"><span class="name">{name}</span><span class="date">{when instanceof Date ? <FormattedDate date={when} /> : when}</span></span>
+              </a>
+            ))}
+          </section>
         ))}
-      </section>
-    ))}
+      </div>
+    </main>
+    <SceneFooter />
   </div>
-</BaseLayout>
-
-<style>
-  .group {
-    font-family: var(--font-display); font-weight: 600; font-size: 2rem;
-    letter-spacing: 0; line-height: 1.1; margin: 0 0 0.5rem;
-  }
-  /* no statement above the list, so the first group brings the page's top spacing */
-  section:first-of-type { margin-top: clamp(1.75rem, 4vw, 3rem); }
-  section + section { margin-top: clamp(3rem, 6vw, 4.5rem); }
-
-  .row {
-    position: relative; display: grid; grid-template-columns: 9rem minmax(0, 1fr); column-gap: 3rem;
-    align-items: start; padding-block: 1.5rem;
-  }
-  .when { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.92rem; }
-  .main { max-width: 40rem; }
-  h3 {
-    font-family: var(--font-display); font-weight: 600; letter-spacing: -0.005em;
-    font-size: clamp(1.6rem, 2.9vw, 2.2rem); line-height: 1.1; margin: 0 0 0.6rem;
-  }
-  h3 a { color: var(--ink); }
-  h3 a:hover { text-decoration: none; }
-  /* the whole row is the link, so the highlight never promises a click it can't take */
-  h3 a::after { content: ''; position: absolute; inset: 0; }
-  .summary { margin: 0; }
-  .tools { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.92rem; }
-
-  @media (max-width: 900px) {
-    .row { grid-template-columns: 1fr; row-gap: 0.5rem; }
-    .when { margin-top: 0; }
-  }
-</style>
+</SceneLayout>

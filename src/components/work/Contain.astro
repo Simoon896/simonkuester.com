@@ -1,0 +1,29 @@
+---
+// Three ways Argus can step in. Goes through them by itself until someone picks one:
+// contain() in src/scripts/figures.js. What each one does is in its data-says.
+---
+<div class="band other torn">
+  <div class="wrap contain" data-figure="contain" data-now="">
+    <div class="row">
+      <p class="pull">When something looks out of scope, Argus steps in.</p>
+      <div class="choices">
+        <button class="pill" type="button" aria-pressed="false" data-act="cut" data-says="Argus cuts the session. The person still has an account, but this connection is gone.">Cut the session</button>
+        <button class="pill" type="button" aria-pressed="false" data-act="disable" data-says="Argus disables the account. The person can’t start another session.">Disable the account</button>
+        <button class="pill" type="button" aria-pressed="false" data-act="pull" data-says="Argus pulls the access. The account still works, but it can’t reach this system any more.">Pull access</button>
+      </div>
+    </div>
+    <div>
+      <svg viewBox="0 0 1100 250" role="img" aria-label="A person connected to a system through a StrongDM session" style="display: block; width: 100%; height: auto; overflow: visible">
+        <path class="wire" d="M150 125H470"/>
+        <path class="wire far" d="M632 125H930"/>
+        <path class="wire cut" d="M632 125C690 125 722 134 738 178"/><path class="wire cut" d="M930 125C872 125 842 116 826 70"/>
+        <path class="wire short" d="M632 125H690"/>
+        <g><circle class="solid person" cx="76" cy="78" r="34"/><path class="solid person" d="M14 200a62 58 0 0 1 124 0z"/></g>
+        <circle class="account" cx="550" cy="125" r="62" style="stroke-width: 26"/><circle class="hub" cx="550" cy="125" r="20"/>
+        <g><rect class="solid system" x="950" y="50" width="136" height="42" rx="7"/><rect class="solid system" x="950" y="104" width="136" height="42" rx="7"/><rect class="solid system" x="950" y="158" width="136" height="42" rx="7"/></g>
+      </svg>
+      <div class="columns" aria-hidden="true"><span>The person</span><span>StrongDM session</span><span>The system</span></div>
+    </div>
+    <p data-told>A normal session: one real person, one StrongDM session, one system. Argus can see all three.</p>
+  </div>
+</div>

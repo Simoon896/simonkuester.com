@@ -1,0 +1,104 @@
+---
+// My own test tenant as a picture (parts 2 and 3 of a case): every account, app and
+// setting a check looks at, with the check's name beside it. The switch shows it as it
+// was (what the checks found, highlighted) and with the fix (the same checks, clean).
+// Everything in it comes from the part's `tenant` field: nothing here is made up.
+import { GLYPH } from '../../lib/diagrams/glyphs';
+
+interface Item { icon: keyof typeof GLYPH; name: string; check: string; finding?: string; fixed?: string; clean?: string }
+interface Props {
+  tenant: { title: string; sub?: string; was: string; fixed: string; areas: { name: string; items: Item[] }[] };
+}
+const { tenant: t } = Astro.props;
+---
+<figure class="tenant" data-state="was">
+  <div class="switch" role="group" aria-label="Which setup">
+    <span class="try">Try it:</span>
+    <button type="button" class="blob wide" data-state="was" aria-pressed="true">As it was</button>
+    <button type="button" class="blob wide" data-state="fixed" aria-pressed="false">With the fix</button>
+  </div>
+  <p class="says" data-for="was">{t.was}</p>
+  <p class="says" data-for="fixed" hidden>{t.fixed}</p>
+
+  <div class="t-panel">
+    <p class="t-title">{t.title}</p>
+    {t.sub && <p class="t-sub">{t.sub}</p>}
+    <div class="t-areas">
+      {t.areas.map((a) => (
+        <section class="t-area">
+          <h3>{a.name}</h3>
+          <ul>
+            {a.items.map((it) => (
+              <li class:list={{ found: !!it.finding }}>
+                <svg class="ico" viewBox="-12 -12 24 24" aria-hidden="true"><g set:html={GLYPH[it.icon]} /></svg>
+                <span class="nm">{it.name}</span>
+                <code class="ck">{it.check}</code>
+                <span class="res">
+                  {it.finding
+                    ? <><mark class="was">{it.finding}</mark><span class="now">{it.fixed ?? 'clean'}</span></>
+                    : <span>{it.clean ?? 'clean'}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</figure>
+
+<script>
+  // One listener for the whole site, so it keeps working after moving between pages.
+  document.addEventListener('click', (e) => {
+    const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('.tenant .switch button') : null;
+    const figure = button?.closest<HTMLElement>('.tenant');
+    if (!button || !figure) return;
+    const state = button.dataset.state ?? 'was';
+    figure.dataset.state = state;
+    figure.querySelectorAll('.switch button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    figure.querySelectorAll<HTMLElement>('.says').forEach((p) => { p.hidden = p.dataset.for !== state; });
+  });
+</script>
+
+<style>
+  .tenant { margin: 0 0 clamp(3rem, 6vw, 4.5rem); }
+  .switch { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; font-size: 0.95rem; margin-bottom: 0.9rem; }
+  .switch .try { margin-right: 0.6rem; }
+  .switch button {
+    font: inherit; font-weight: 500; color: var(--ink); background: none; border: 0;
+    padding: 0.25rem 0.9rem; cursor: pointer; --blob-inset: 0; transition: color 0.3s ease;
+  }
+  .switch button::before { opacity: 0; transform: scale(0.6); }
+  .switch button[aria-pressed='true'] { color: var(--on-colour); }
+  .switch button[aria-pressed='true']::before { opacity: 1; transform: none; }
+  .switch button[aria-pressed='false']:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .says { margin: 0 0 1.75rem; max-width: 40rem; }
+
+  /* the tenant: one tonal panel, an area per kind of thing, a row per checked thing */
+  .t-panel { background: color-mix(in srgb, var(--ink) 5%, var(--paper)); border-radius: 18px; padding: 1rem 0.75rem 0.75rem; }
+  .t-title { margin: 0 0.25rem; font-weight: 600; }
+  .t-sub { margin: 0 0.25rem; font-size: 0.85rem; color: var(--muted); }
+  .t-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; margin-top: 0.9rem; }
+  .t-area { background: color-mix(in srgb, var(--ink) 10%, var(--paper)); border-radius: 12px; padding: 0.7rem 0.75rem 0.4rem; }
+  h3 { margin: 0 0 0.4rem; font: inherit; font-size: 0.85rem; color: var(--muted); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; column-gap: 0.65rem;
+    grid-template-areas: 'ico nm ck' 'ico res res'; align-items: center; padding: 0.45rem 0; font-size: 0.9rem;
+  }
+  .ico {
+    grid-area: ico; width: 2.2rem; height: 2.2rem; border-radius: 50%; padding: 0.35rem;
+    background: color-mix(in srgb, var(--ink) 18%, var(--paper)); fill: none; stroke: var(--ink);
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: background-color 0.3s ease, stroke 0.3s ease;
+  }
+  .nm { grid-area: nm; font-weight: 600; line-height: 1.25; }
+  .ck { grid-area: ck; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+  .res { grid-area: res; line-height: 1.35; }
+  .res > span { color: var(--muted); }
+  mark { background: var(--hl); color: var(--on-colour); font-weight: 600; padding: 0.05rem 0.4rem; border-radius: 5px; }
+  .now { display: none; }
+  .tenant[data-state='was'] li.found .ico { background: var(--hl); stroke: var(--on-colour); }
+  .tenant[data-state='fixed'] .was { display: none; }
+  .tenant[data-state='fixed'] .now { display: inline; color: var(--ink); font-weight: 500; }
+  @media (prefers-reduced-motion: reduce) { .ico, .switch button { transition: none; } }
+</style>

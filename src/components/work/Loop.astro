@@ -1,0 +1,31 @@
+---
+// The agent's loop: it stops at the gate until you press Approve. Moved by loop() in
+// src/scripts/figures.js, which also writes the button's label. Sixty dots, ten to a step.
+const beads = Array.from({ length: 60 }, (_, i) => {
+  const angle = ((6 * i + 3) * Math.PI) / 180;
+  return { x: (260 + 226 * Math.sin(angle)).toFixed(1), y: (260 - 226 * Math.cos(angle)).toFixed(1), wait: (i % 10) * 70 };
+});
+---
+<div class="band other torn" data-figure="loop" data-gate="shut">
+  <div class="wrap loop">
+    <div class="ring">
+      <svg viewBox="0 0 520 520" role="img" aria-label="A loop of dots with a gate in it. The agent moves around the loop and stops at the gate until it is approved." style="display: block; width: 100%; height: auto; overflow: visible">
+        {beads.map((b) => <circle class="bead" cx={b.x} cy={b.y} r="13" style={`--wait: ${b.wait}ms`} />)}
+        <line class="gate" x1="90.3" y1="358.0" x2="36.6" y2="389.0"/>
+      </svg>
+      <button class="pill" type="button">Approve</button>
+    </div>
+    <div class="asked">
+      <p class="lead">“This rule is noisy, scope it down but keep the true positives.”</p>
+      <ol class="steps">
+        <li>Reads the noisy rule</li>
+        <li>Drafts a tighter one</li>
+        <li>Runs it through Wazuh’s logtest</li>
+        <li>Waits for my yes</li>
+        <li>Applies the change</li>
+        <li>Fires real attack techniques to check it still catches them</li>
+      </ol>
+      <p class="after-steps">The agent reads and tests freely. Nothing changes until I say so.</p>
+    </div>
+  </div>
+</div>

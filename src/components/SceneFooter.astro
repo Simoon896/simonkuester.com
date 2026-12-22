@@ -1,0 +1,11 @@
+---
+const links = [
+  { href: 'https://www.linkedin.com/in/simonkuester/', label: 'LinkedIn' },
+  { href: 'mailto:simonkuester@gmail.com', label: 'Email' },
+  { href: '/resume.pdf', label: 'Resume' },
+  { href: '/rss.xml', label: 'RSS' },
+];
+---
+<footer>
+  {links.map((l) => <a class="link" href={l.href}>{l.label}</a>)}
+</footer>

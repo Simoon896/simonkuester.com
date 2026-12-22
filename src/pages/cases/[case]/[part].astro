@@ -1,0 +1,155 @@
+---
+// One part of a case. No side column: where you are in the case, the title,
+// the verdict, the write-up, then the next part. In the write-up, a quote block
+// (a line starting with >) is the one finding worth stopping for, and gets a blob.
+// A part can also tell a story on a picture (`moments`, part 1) or show my test
+// tenant with a fix switch (`tenant`, parts 2 and 3); both come before the write-up.
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import FormattedDate from '../../../components/FormattedDate.astro';
+import Story from '../../../components/cases/Story.astro';
+import TenantChecks from '../../../components/cases/TenantChecks.astro';
+import { loadCases } from '../../../lib/cases-content';
+import { caseHref, casePlan, partHref } from '../../../lib/cases';
+import { missingSources, partSlug } from '../../../lib/story';
+
+export async function getStaticPaths() {
+  const { cases, parts } = await loadCases();
+  return cases.flatMap((c) =>
+    casePlan(c, parts)
+      .filter((p) => p.entry)
+      .map((p) => ({ params: { case: c.id, part: partSlug(c, p.entry!) }, props: { parent: c, parts, n: p.n } })));
+}
+
+const { parent, parts, n } = Astro.props;
+const plan = casePlan(parent, parts);
+const here = plan[n - 1];
+const entry = here.entry!;
+const next = plan[n];
+const { Content } = await render(entry);
+const d = entry.data;
+const story = d.moments.length > 0;
+if (story) {
+  if (!d.diagram) throw new Error(`${entry.id}: a part with moments needs a diagram`);
+  const missing = missingSources(d.moments, d.sources);
+  if (missing.length) throw new Error(`${entry.id}: unknown or missing sources: ${missing.join(', ')}`);
+}
+// "where it was found" takes the colour of the part about noticing it
+const found = plan[3]?.colour ?? here.colour;
+---
+<BaseLayout title={d.title} description={d.summary} type="article">
+  <div class="page" style={`--hl:${here.colour}`}>
+    <div class:list={['part', { 'has-story': story }]}>
+      <p class="where"><a href="/cases/">Cases</a>, <a href={caseHref(parent)}>case {parent.data.number}</a>, part {n} of {plan.length}</p>
+
+      <ol class="path" aria-label="Parts of this case">
+        {plan.map((p) => {
+          const current = p.n === n;
+          const Dot = p.entry && !current ? 'a' : 'span';
+          return (
+            <li class:list={['moves', { out: !!p.entry, here: current }]} style={`--hl:${p.colour}`} aria-current={current ? 'step' : undefined}>
+              <Dot
+                class:list={['blob', 'round', { moving: current }]}
+                href={p.entry && !current ? partHref(parent, p.entry) : undefined}
+                title={p.title}
+                style={current ? `view-transition-name:case-part-${p.n};view-transition-class:case-blob` : undefined}
+              >{p.n}</Dot>
+            </li>
+          );
+        })}
+      </ol>
+
+      <h1>{d.title}</h1>
+      {d.verdict && <p class="verdict"><span class="blob wide moving">{d.verdict}</span> {d.verdictNote}</p>}
+      {story && <Story moments={d.moments} sources={d.sources} before={d.before} note={d.note} found={found} />}
+      {d.tenant && <TenantChecks tenant={d.tenant} />}
+
+      <article class="prose"><Content /></article>
+      <p class="posted">{d.draft ? 'Draft, not published.' : <>Posted <FormattedDate date={d.date} />.</>}{d.repo && <> <a href={d.repo}>Code for this part</a>.</>}</p>
+
+      {next && (() => {
+        const Next = next.entry ? 'a' : 'div';
+        return (
+          <Next class="next moves" href={next.entry ? partHref(parent, next.entry) : undefined} style={`--hl:${next.colour}`}>
+            <p
+              class="num blob round"
+              style={next.entry ? `view-transition-name:case-part-${next.n};view-transition-class:case-blob` : undefined}
+            >{next.n}</p>
+            <div>
+              <p class="label">{next.entry ? 'Next part' : 'Coming next'}</p>
+              <h2><span class="blob wide sweep"><span>{next.title}</span></span></h2>
+            </div>
+          </Next>
+        );
+      })()}
+      <p class="back"><a href={caseHref(parent)}>Back to the case</a></p>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .part { max-width: 44rem; margin-inline: auto; }
+  /* a part with a story uses the whole page for its picture; the reading stays narrow */
+  .part.has-story { max-width: none; }
+  .part.has-story h1 { margin-bottom: 1.6rem; }
+  .part.has-story > :is(.prose, .posted, .next, .back) { max-width: 44rem; }
+  .where { margin: clamp(1.75rem, 4vw, 3rem) 0 1.1rem; font-size: 0.95rem; }
+  .where a, .back a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* the case's parts as a row of small numbered blobs */
+  .path {
+    display: flex; gap: 0.55rem; align-items: center; list-style: none; padding: 0;
+    margin: 0 0 clamp(2rem, 4vw, 3rem); font-size: 0.9rem; font-weight: 500; font-variant-numeric: lining-nums;
+  }
+  .path li > * {
+    display: grid; place-items: center; width: 2rem; height: 2rem; --blob-inset: 0;
+    color: var(--muted); border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--hairline);
+  }
+  .path li > *::before { opacity: 0; }
+  .path li.out > * { color: var(--on-colour); box-shadow: none; }
+  .path li.out > *::before { opacity: 1; }
+  .path li.here > * { width: 2.6rem; height: 2.6rem; font-size: 1.05rem; }
+  .path a:hover { text-decoration: none; }
+
+  h1 { font-size: clamp(2.4rem, 5.2vw, 3.8rem); line-height: 1.04; letter-spacing: -0.005em; margin: 0 0 1.75rem; text-wrap: balance; }
+  .verdict {
+    font-family: var(--font-display); font-weight: 500; font-size: clamp(1.5rem, 2.6vw, 1.95rem);
+    line-height: 1.3; margin: 0 0 clamp(2.75rem, 5vw, 4.25rem);
+  }
+  .verdict .blob { display: inline-block; font-weight: 600; margin-right: 0.7em; --blob-inset: -0.22em -0.55em; }
+
+  /* the one finding worth stopping for: a bigger, more uneven blob */
+  .prose :global(blockquote) {
+    position: relative; isolation: isolate; border: 0; color: var(--on-colour);
+    margin: 2.5rem 0; padding: 2rem 2.6rem 2.2rem; font-weight: 600;
+    font-size: clamp(1.4rem, 2.3vw, 1.75rem); line-height: 1.25;
+  }
+  .prose :global(blockquote)::before {
+    content: ''; position: absolute; z-index: -1; inset: 0; background: var(--hl);
+    border-radius: 2.2em 3.6em 2.6em 4.2em / 3em 2em 3.6em 2.2em;
+    animation: finding-shape 6s ease-in-out infinite; animation-play-state: paused;
+  }
+  .prose :global(blockquote):hover::before { animation-play-state: running; }
+  @keyframes finding-shape {
+    33% { border-radius: 3.8em 2.2em 4.2em 2.6em / 2em 3.2em 2.2em 3.6em; }
+    66% { border-radius: 2.8em 4.2em 2.2em 3.4em / 3.6em 2.4em 3em 2em; }
+  }
+  @media (min-width: 901px) { .prose :global(blockquote) { margin-inline: -2.6rem; } }
+  @media (prefers-reduced-motion: reduce) { .prose :global(blockquote)::before { animation: none; } }
+
+  .posted { margin: 2.5rem 0 0; font-size: 0.92rem; color: var(--muted); }
+
+  /* what comes next */
+  .next {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.75rem; align-items: center;
+    margin-top: clamp(3rem, 6vw, 4.5rem); padding-block: 1rem; color: var(--ink);
+  }
+  a.next:hover { text-decoration: none; }
+  .next .num {
+    font-family: var(--font-display); font-weight: 600; font-variant-numeric: lining-nums; font-size: 3.2rem; line-height: 1;
+    display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin: 0; --blob-inset: 0;
+  }
+  .next .label { margin: 0 0 0.3rem; font-size: 0.92rem; }
+  .next h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; font-size: clamp(1.6rem, 2.9vw, 2.1rem); line-height: 1.1; margin: 0; }
+  .back { margin: 1.5rem 0 0; }
+</style>

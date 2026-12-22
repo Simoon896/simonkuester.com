@@ -14,6 +14,12 @@ links:
 coverImage: /uploads/strongdm logo.png
 featured: true
 order: 1
+print: links
+pictures:
+  - show: contain
+    after: Contribution
+  - show: trace
+    after: Key decisions
 ---
 
 ## Challenge

@@ -1,0 +1,105 @@
+---
+// Cases: straight into the list, with no opening sentence (like Work).
+// A case takes one real incident and works through it in parts, a part a week.
+// Its blob wears the colour of the part it's on, and the row of dots shows how far
+// along it is, one colour per part. Until a case is published or announced there
+// is nothing to list, so the page sends visitors to Work (and the Cases tab stays
+// hidden). A draft case marked announce: true is listed as coming soon: no link,
+// and it doesn't react to the pointer, so it never looks clickable.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { loadCases } from '../../lib/cases-content';
+import { caseColour, caseHref, casePlan, partsOut } from '../../lib/cases';
+
+const { cases, parts, soon } = await loadCases();
+if (cases.length + soon.length === 0) return Astro.redirect('/work/');
+
+const listed = [
+  ...cases.map((c) => ({ c, isSoon: false })),
+  ...soon.map((c) => ({ c, isSoon: true })),
+].sort((a, b) => a.c.data.number - b.c.data.number);
+
+const rows = listed.map(({ c, isSoon }) => {
+  // an announced case shows its plan as empty dots, never a part
+  const mine = isSoon ? [] : parts;
+  const plan = casePlan(c, mine);
+  const out = partsOut(c, mine);
+  const started = out > 0;
+  const first = c.data.number === listed[0].c.data.number;
+  let far = 'Up next';
+  if (isSoon) far = cases.length > 0 ? 'Up next' : first ? 'Coming soon' : 'After that';
+  else if (plan.length > 0 && out === plan.length) far = `All ${plan.length} parts are out`;
+  else if (started) far = `Part ${out} of ${plan.length} is out`;
+  else if (plan.length > 0 && first) far = `${plan.length} parts, starting soon`;
+  return {
+    c, plan, started, far, isSoon,
+    // the case that is coming first wears its colour already
+    lit: started || (isSoon && first && cases.length === 0),
+    colour: caseColour(c, mine),
+    href: !isSoon && plan.length > 0 ? caseHref(c) : undefined,
+  };
+});
+---
+<BaseLayout title="Cases" description="Cases by Simon Kuester: each case takes one real identity security incident, checks a test tenant for the same weak spots, fixes them and shows how you'd notice.">
+  <div class="page">
+    <h1 class="visually-hidden">Cases</h1>
+
+    {rows.map((r, i) => {
+      const Row = r.href ? 'a' : 'div';
+      return (
+        <Row class:list={['case', { moves: !!r.href, on: r.lit }]} href={r.href} aria-label={r.href ? `Case ${r.c.data.number}: ${r.c.data.title}. ${r.far}` : undefined} style={`--hl:${r.colour}`}>
+          <p
+            class:list={['num', 'blob', 'round', { pop: r.lit, moving: r.lit }]}
+            style={`--i:${i};view-transition-name:case-${r.c.data.number};view-transition-class:case-blob`}
+          >{r.c.data.number}</p>
+          <div>
+            <p class="label">Case {r.c.data.number}</p>
+            <h2><span class="blob wide sweep"><span>{r.c.data.title}</span></span></h2>
+            <p class="problem">{r.c.data.summary}</p>
+            <div class="far">
+              {r.plan.length > 0 && (
+                <ol class="trail" aria-hidden="true">
+                  {r.plan.map((p, n) => <li class:list={{ out: !!p.entry }} style={`--hl:${p.colour};--i:${n}`}></li>)}
+                </ol>
+              )}
+              <span>{r.far}</span>
+            </div>
+          </div>
+        </Row>
+      );
+    })}
+  </div>
+</BaseLayout>
+
+<style>
+  .case {
+    display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 3rem;
+    align-items: center; padding-block: 2.5rem; color: var(--ink);
+  }
+  /* no statement above the list, so the first case brings the page's top spacing */
+  h1 + .case { margin-top: clamp(0rem, 0.6vw, 0.5rem); }
+  a.case:hover { text-decoration: none; }
+  .num {
+    font-family: var(--font-display); font-weight: 600; font-variant-numeric: lining-nums;
+    font-size: clamp(4rem, 8vw, 6rem); line-height: 1;
+    display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin: 0;
+    --blob-inset: 0; transition: color 0.3s ease;
+  }
+  .label { margin: 0 0 0.7rem; font-size: 0.92rem; color: var(--muted); }
+  h2 {
+    font-family: var(--font-display); font-weight: 600; letter-spacing: -0.005em;
+    font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.08; margin: 0 0 1.1rem; max-width: 16em;
+  }
+  .problem { margin: 0 0 1.1rem; max-width: 36rem; }
+  .far { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin: 0; font-size: 0.92rem; color: var(--muted); }
+
+  /* a case that hasn't started: no blob and empty dots until you point at it */
+  .case:not(.on) .num { color: var(--muted); }
+  .case:not(.on) .num::before { opacity: 0; transform: scale(0.5); }
+  a.case:not(.on):hover .num, a.case:not(.on):focus-visible .num { color: var(--on-colour); }
+  a.case:not(.on):hover .num::before, a.case:not(.on):focus-visible .num::before { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    .case { grid-template-columns: 1fr; row-gap: 1.25rem; align-items: start; padding-block: 2rem; }
+    .num { font-size: 3.4rem; }
+  }
+</style>

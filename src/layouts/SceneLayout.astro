@@ -1,0 +1,35 @@
+---
+// The layout of the redesigned pages. Each one has a live picture behind it: the page
+// marks its root element with data-scene, and mountPage() starts the picture that goes
+// with it (src/scripts/). They all load the same styles, so moving between them never waits
+// for a stylesheet. Pages still on the old design use BaseLayout.
+import '../styles/scenes.css';
+import '../styles/ink.css';
+import '../styles/moves.css';
+import Head from '../components/Head.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+}
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <Head
+      {...Astro.props}
+      fonts={['/fonts/source-serif-4-latin-opsz-normal.woff2', '/fonts/hanken-grotesk-latin-wght-normal.woff2']}
+      waitFor={['650 1em "Source Serif 4"', '650 1em "Hanken Grotesk"']}
+    />
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <slot />
+  </body>
+</html>
+
+<script>
+  import '../scripts/moves.js';
+</script>

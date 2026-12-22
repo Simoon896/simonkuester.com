@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-// 1044px sits just past the 1040px breakpoint where post and project pictures
-// start running wider than the text column.
+// 1044px sits just past the 1040px a post's quotes and photos can grow to.
 // 320 is the narrowest phone still around; 430 is the large iPhone.
 const widths = [320, 360, 430, 768, 1044, 1280];
 const paths = [
   '/', '/about/', '/work/', '/contact/',
   '/writing/identity-week-america-2026/',
   '/projects/ai-detection-engineering-platform/',
+  '/projects/strongdm-argus-integration/',
 ];
 
 for (const width of widths) {

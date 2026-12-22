@@ -1,0 +1,12 @@
+---
+// The links at the top of the redesigned pages (Home has its own, without the name).
+import { navSections, sectionForPath } from '../lib/sections';
+import { casesAreLive } from '../lib/cases-content';
+
+const current = sectionForPath(Astro.url.pathname);
+const sections = navSections(await casesAreLive());
+---
+<nav class="nav" aria-label="Primary">
+  <a class="link me" href="/"><span class="vt-name">Simon Kuester</span></a>
+  {sections.map((s) => <a class="link" href={s.href} aria-current={s.id === current ? 'page' : undefined}><span style={`view-transition-name: tab-${s.id}`}>{s.label}</span>{s.id === current && <span class="here" aria-hidden="true"></span>}</a>)}
+</nav>

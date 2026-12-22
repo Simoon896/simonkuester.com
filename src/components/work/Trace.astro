@@ -1,0 +1,42 @@
+---
+// Five people share one account; pick an action to see who took it. Moved by trace() in
+// src/scripts/figures.js, which also knows who took what.
+---
+<figure class="traced" data-figure="trace">
+  <div class="drawing">
+    <svg viewBox="0 0 600 420" role="img" aria-label="Five people share one account. Every action on the right is traced back through it to one person.">
+      <g class="lines">
+        <path data-in d="M74 46C170 46 176 190.32 262 190.32"/>
+        <path data-in d="M74 128C170 128 176 200.16 262 200.16"/>
+        <path data-in d="M74 210C170 210 176 210 262 210"/>
+        <path data-in d="M74 292C170 292 176 219.84 262 219.84"/>
+        <path data-in d="M74 374C170 374 176 229.68 262 229.68"/>
+        <path data-out d="M338 190.32C424 190.32 430 46 526 46"/>
+        <path data-out d="M338 200.16C424 200.16 430 128 526 128"/>
+        <path data-out d="M338 210C424 210 430 210 526 210"/>
+        <path data-out d="M338 219.84C424 219.84 430 292 526 292"/>
+        <path data-out d="M338 229.68C424 229.68 430 374 526 374"/>
+        <path class="flow"/>
+        <path class="flow"/>
+      </g>
+      <g class="who" data-person><circle cx="46" cy="37" r="10.5"/><path d="M27 65a19 17 0 0 1 38 0z"/></g>
+      <g class="who" data-person><circle cx="46" cy="119" r="10.5"/><path d="M27 147a19 17 0 0 1 38 0z"/></g>
+      <g class="who" data-person><circle cx="46" cy="201" r="10.5"/><path d="M27 229a19 17 0 0 1 38 0z"/></g>
+      <g class="who" data-person><circle cx="46" cy="283" r="10.5"/><path d="M27 311a19 17 0 0 1 38 0z"/></g>
+      <g class="who" data-person><circle cx="46" cy="365" r="10.5"/><path d="M27 393a19 17 0 0 1 38 0z"/></g>
+      <rect class="who" data-box x="534" y="33" width="26" height="26" rx="4"/>
+      <rect class="who" data-box x="534" y="115" width="26" height="26" rx="4"/>
+      <rect class="who" data-box x="534" y="197" width="26" height="26" rx="4"/>
+      <rect class="who" data-box x="534" y="279" width="26" height="26" rx="4"/>
+      <rect class="who" data-box x="534" y="361" width="26" height="26" rx="4"/>
+      <circle class="account" cx="300" cy="210" r="40"/><circle class="hub" cx="300" cy="210" r="13"/>
+    </svg>
+    <button type="button" data-pick aria-label="Trace action 1" aria-pressed="false" style="top: 10.95%"></button>
+    <button type="button" data-pick aria-label="Trace action 2" aria-pressed="false" style="top: 30.48%"></button>
+    <button type="button" data-pick aria-label="Trace action 3" aria-pressed="false" style="top: 50.00%"></button>
+    <button type="button" data-pick aria-label="Trace action 4" aria-pressed="false" style="top: 69.52%"></button>
+    <button type="button" data-pick aria-label="Trace action 5" aria-pressed="false" style="top: 89.05%"></button>
+  </div>
+  <div class="columns" aria-hidden="true"><span>People</span><span>Shared account</span><span>Actions</span></div>
+  <figcaption>Pick an action to see who took it.</figcaption>
+</figure>

@@ -13,11 +13,13 @@ describe('sectionForPath', () => {
     expect(sectionForPath('/writing/building-this-site/')).toBe('work');
   });
 
-  it('gives Lab pages their own section', () => {
-    expect(sectionForPath('/lab/')).toBe('lab');
-    expect(sectionForPath('/lab/leftover-access/')).toBe('lab');
-    expect(sectionForPath('/lab/leftover-access/what-stays-on/')).toBe('lab');
-    expect(sectionForPath('/laboratory/')).toBeNull();
+  it('gives Cases pages their own section', () => {
+    expect(sectionForPath('/cases/')).toBe('cases');
+    expect(sectionForPath('/cases/midnight-blizzard/')).toBe('cases');
+    expect(sectionForPath('/cases/midnight-blizzard/what-happened/')).toBe('cases');
+    expect(sectionForPath('/casesfile/')).toBeNull();
+    // the old section's URLs only redirect now
+    expect(sectionForPath('/lab/')).toBeNull();
   });
 
   it('gives the home page and 404 no section', () => {
@@ -29,13 +31,13 @@ describe('sectionForPath', () => {
 
 describe('SECTIONS', () => {
   it('lists the sections in nav order', () => {
-    expect(SECTIONS.map((s) => s.label)).toEqual(['About', 'Work', 'Lab', 'Contact']);
-    expect(SECTIONS.map((s) => s.href)).toEqual(['/about/', '/work/', '/lab/', '/contact/']);
+    expect(SECTIONS.map((s) => s.label)).toEqual(['About', 'Work', 'Cases', 'Contact']);
+    expect(SECTIONS.map((s) => s.href)).toEqual(['/about/', '/work/', '/cases/', '/contact/']);
   });
 
-  it('leaves Lab out of the nav until it has something to show', () => {
+  it('leaves Cases out of the nav until it has something to show', () => {
     expect(navSections(false).map((s) => s.label)).toEqual(['About', 'Work', 'Contact']);
-    expect(navSections(true).map((s) => s.label)).toEqual(['About', 'Work', 'Lab', 'Contact']);
+    expect(navSections(true).map((s) => s.label)).toEqual(['About', 'Work', 'Cases', 'Contact']);
   });
 
   it('keeps every accent readable as text in both themes', () => {

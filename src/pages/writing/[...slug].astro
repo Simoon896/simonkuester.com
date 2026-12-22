@@ -1,51 +1,53 @@
 ---
-// A post: the title leads, the cover photo (if any) runs the full page width,
-// details sit in a rail, and the text runs at reading width beside it.
+// A post: the title, its picture as a wide cover, then the text at reading width with a
+// contents list beside it. A quote becomes a large line, and a photo on its own line goes wide.
 import { getCollection, render } from 'astro:content';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import SceneLayout from '../../layouts/SceneLayout.astro';
+import SceneMenu from '../../components/SceneMenu.astro';
+import SceneFooter from '../../components/SceneFooter.astro';
+import PrintBox from '../../components/PrintBox.astro';
+import NextUp from '../../components/NextUp.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
-import { readingTime } from '../../utils/reading-time';
+import { sizeImages } from '../../lib/body';
+import { nextAfter, printFor } from '../../lib/prints';
 import { publicImageSize } from '../../utils/image-size';
+import { readingTime } from '../../utils/reading-time';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('posts', ({ data }) => !data.draft);
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+  const posts = (await getCollection('posts', ({ data }) => !data.draft))
+    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post, next: nextAfter(posts, post.id) } }));
 }
 
-const { post } = Astro.props;
-const { Content } = await render(post);
+const { post, next } = Astro.props;
 const d = post.data;
-const cover = d.coverImage ? { src: d.coverImage, size: publicImageSize(d.coverImage) } : null;
+const { Content, headings } = await render(post);
+const parts = headings.filter((h) => h.depth === 2);
+const print = printFor(d, 'cover');
+// describe the cover when it prints the post's own cover photo; the other pictures are decoration
+const label = print?.photo && print.photo === d.coverImage ? d.coverAlt : undefined;
 ---
-<BaseLayout title={d.title} description={d.summary} type="article" image={d.coverImage}>
-  <div class="page">
-    <h1 class="statement">{d.title}</h1>
-
-    {cover && (
-      <img class="hero" src={cover.src} alt={d.coverAlt ?? d.title}
-        width={cover.size?.width} height={cover.size?.height} />
-    )}
-
-    <div class="cols">
-      <aside class="rail" aria-label="About this post">
-        <dl>
-          <div><dt>Posted</dt><dd><FormattedDate date={d.date} /></dd></div>
-          <div><dt>Reading time</dt><dd>{readingTime(post.body ?? '')}</dd></div>
-          {d.tags.length > 0 && <div><dt>Topics</dt><dd><ul>{d.tags.map((t) => <li>{t}</li>)}</ul></dd></div>}
-        </dl>
-        <p class="after"><a href="/work/">All work</a></p>
-      </aside>
-
-      <article class="prose"><Content /></article>
-    </div>
+<SceneLayout title={d.title} description={d.summary} type="article" image={d.coverImage}>
+  <div data-scene="print">
+    <SceneMenu />
+    <header>
+      <div class="wrap post-top"><h1 class="big">{d.title}</h1><p><FormattedDate date={d.date} />, {readingTime(post.body ?? '')}</p></div>
+      {print && <div class:list={['cover', { torn: print.photo }]}><PrintBox print={print} label={label} /><canvas class="print" data-ref="cv" aria-hidden="true"></canvas></div>}
+    </header>
+    <main id="main">
+      <div class="wrap read">
+        {parts.length > 1 && (
+          <nav class="contents" data-figure="contents" aria-label="In this post">
+            {parts.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
+          </nav>
+        )}
+        <article class="prose">
+          {post.rendered?.html ? <Fragment set:html={sizeImages(post.rendered.html, publicImageSize)} /> : <Content />}
+          {d.tags.length > 0 && <p class="topics">Topics: {d.tags.join(', ')}</p>}
+        </article>
+      </div>
+      {next && <NextUp label="Next post" title={next.data.title} href={`/writing/${next.id}/`} />}
+    </main>
+    <SceneFooter />
   </div>
-</BaseLayout>
-
-<style>
-  h1.statement { max-width: 18em; margin-bottom: clamp(2rem, 4vw, 3rem); }
-  .hero {
-    display: block; width: 100%; height: auto; aspect-ratio: 2 / 1;
-    object-fit: cover; object-position: center 58%;
-    border-radius: var(--radius); margin-bottom: clamp(2.5rem, 5vw, 4rem);
-  }
-</style>
+</SceneLayout>

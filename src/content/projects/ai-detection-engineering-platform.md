@@ -13,6 +13,12 @@ links:
 coverImage: /uploads/project-1.png
 featured: true
 order: 1
+print: fork
+pictures:
+  - show: loop
+    after: Contribution
+  - show: alerts
+    after: Outcome
 ---
 
 ## Challenge

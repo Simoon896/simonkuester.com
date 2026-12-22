@@ -1,0 +1,6 @@
+---
+// The wide link at the end of a project or a post, to the next one.
+interface Props { label: string; title: string; href: string }
+const { label, title, href } = Astro.props;
+---
+<a class="next" href={href}><span class="wrap"><span>{label}</span><span class="h2">{title}</span></span></a>

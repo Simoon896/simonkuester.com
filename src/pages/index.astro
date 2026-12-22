@@ -1,68 +1,22 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import BlobField from '../components/BlobField.astro';
+// Home: one screen, a fingerprint lit from wherever the pointer is.
+import SceneLayout from '../layouts/SceneLayout.astro';
+import SceneToggle from '../components/SceneToggle.astro';
 import { navSections } from '../lib/sections';
-import { labIsLive } from '../lib/lab-content';
+import { casesAreLive } from '../lib/cases-content';
 
-const sections = navSections(await labIsLive());
+const sections = navSections(await casesAreLive());
 ---
-<BaseLayout title="Simon Kuester" cover>
-  <section class="cover">
-    <BlobField />
-    <div class="hero">
-      <h1>Simon Kuester</h1>
-      <p class="blurb">Cybersecurity Engineering Associate @ Genix Cyber</p>
-      <nav class="hero-nav" aria-label="Primary">
-        {sections.map((s) => <a href={s.href}>{s.label}</a>)}
-      </nav>
-      <p class="hint" aria-hidden="true">drag and release the balls :)</p>
-    </div>
-  </section>
-</BaseLayout>
-
-<style>
-  .cover { position: relative; min-height: 100svh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; padding: 24px; overflow: hidden; }
-  /* hero (z:30) always sits above the scrim (z:20) and all orbit cards (z<=12) so the identity stays legible */
-  .hero { position: relative; z-index: 30; text-align: center; pointer-events: none; }
-  .hero h1 { font-size: clamp(58px, 8.4vw, 112px); margin: 0; }
-  .blurb { margin: 18px auto 0; max-width: 50ch; color: var(--ink); font-size: clamp(15px, 1.4vw, 17px); line-height: 1.6; }
-  .hint { margin: 22px auto 0; color: var(--muted); font-size: 13px; letter-spacing: .01em; display: none; }
-  @media (min-width: 900px) { .hint { display: block; } }
-  @media (prefers-reduced-motion: reduce) { .hint { display: none; } }
-  .hero-nav { display: flex; gap: 30px; justify-content: center; margin-top: 28px; pointer-events: auto; flex-wrap: wrap; }
-  .hero-nav a { position: relative; color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 500; }
-  .hero-nav a::after { content: ""; position: absolute; left: 0; bottom: -4px; height: 1px; width: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
-  .hero-nav a:hover::after, .hero-nav a:focus-visible::after { transform: scaleX(1); }
-  /* Load-in. The cover's text is a downward triangle: the wide name, then the role,
-     the nav and the hint, each narrower than the last. It fills in in that order,
-     top line to bottom point, each line fading in and rising a few pixels. The
-     balls fade up once the blob field has placed them and started moving
-     (.is-live), so they are never seen jumping into position.
-     Kept smooth on purpose: only opacity and transform animate (the browser can do
-     those without redrawing anything; an earlier blur made it stutter), each ball
-     fades as its own layer, and the text waits for the display font
-     (html.fonts-pending, set in BaseLayout) so the name never changes typeface
-     mid-animation. Reduced motion shows everything at once. */
-  @keyframes hero-in { from { opacity: 0; transform: translateY(12px); } }
-  @keyframes ball-in { from { opacity: 0; } }
-  .hero > * { animation: hero-in 1.2s cubic-bezier(.22, 1, .36, 1) both; will-change: opacity, transform; }
-  .hero > :nth-child(1) { animation-delay: .05s; }
-  .hero > :nth-child(2) { animation-delay: .22s; }
-  .hero > :nth-child(3) { animation-delay: .39s; }
-  .hero > :nth-child(4) { animation-delay: .6s; }
-  .cover :global(.blob-field.is-live .bf-blob) { animation: ball-in 1.6s ease .15s both; }
-  .cover :global(.blob-field.is-live .bf-blob:nth-of-type(even)) { animation-delay: .4s; }
-  :global(html.fonts-pending) .hero > * { animation-play-state: paused; }
-  @media (prefers-reduced-motion: reduce) {
-    .hero > *, .cover :global(.blob-field.is-live .bf-blob) { animation: none; }
-  }
-  /* center scrim keeps the identity legible over the balls */
-  .cover::before { content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none;
-    /* A solid layer in the page colour, cut to a soft oval by the mask. Because it is a
-       plain background-color with the same transition as <body>, it changes with the
-       page when the theme is switched (a gradient would snap and show as an oval). */
-    background-color: var(--paper); transition: background-color 0.2s ease;
-    -webkit-mask-image: radial-gradient(38% 32% at 50% 50%, rgba(0,0,0,.92), rgba(0,0,0,.5) 45%, transparent 72%);
-            mask-image: radial-gradient(38% 32% at 50% 50%, rgba(0,0,0,.92), rgba(0,0,0,.5) 45%, transparent 72%); }
-</style>
+<SceneLayout title="Simon Kuester">
+  <main id="main" class="home" data-scene="home">
+    <img class="still dark" src="/pictures/home-dark.jpg" alt="" loading="lazy" />
+    <img class="still light" src="/pictures/home-light.jpg" alt="" loading="lazy" />
+    <canvas data-ref="cv" aria-hidden="true"></canvas>
+    <SceneToggle />
+    <h1 class="title grained vt-name">Simon Kuester</h1>
+    <p class="role after grained">Cybersecurity Engineer @ Genix Cyber</p>
+    <nav class="nav after grained" aria-label="Primary">
+      {sections.map((s) => <a class="link" href={s.href}><span style={`view-transition-name: tab-${s.id}`}>{s.label}</span></a>)}
+    </nav>
+  </main>
+</SceneLayout>

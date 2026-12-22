@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLogoShaped, publicImageSize } from './image-size';
+import { publicImageSize } from './image-size';
 
 describe('publicImageSize', () => {
   it('reads PNG dimensions from files in public/', () => {
@@ -17,13 +17,5 @@ describe('publicImageSize', () => {
 
   it('returns null for a format it does not read', () => {
     expect(publicImageSize('/favicon.svg')).toBeNull();
-  });
-});
-
-describe('isLogoShaped', () => {
-  it('treats wide, short images as logos', () => {
-    expect(isLogoShaped({ width: 804, height: 217 })).toBe(true);
-    expect(isLogoShaped({ width: 905, height: 771 })).toBe(false);
-    expect(isLogoShaped({ width: 1600, height: 1200 })).toBe(false);
   });
 });

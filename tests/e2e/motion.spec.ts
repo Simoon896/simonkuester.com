@@ -1,14 +1,18 @@
 import { test, expect } from '@playwright/test';
+import { casesLive } from './cases-content';
+import { follow } from './follow';
 
-// The header intro (name starts in the middle and slides left, the tabs slide out to
-// the right) and what happens when you move between tabs.
+// The header of the pages still on the old design (the 404, and Cases when it shows): its
+// intro (name starts in the middle and slides left, the tabs slide out to the right) and
+// what happens when you move between those pages.
+const OLD = '/no-such-page/';
 
 const introDone = (page: import('@playwright/test').Page) =>
   expect(page.locator('html')).not.toHaveClass(/(^|\s)intro(\s|$)/, { timeout: 6000 });
 
 test('inner page header plays its intro on first load, then rests in place', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/about/');
+  await page.goto(OLD);
   await expect(page.locator('html')).toHaveClass(/(^|\s)intro(\s|$)/);
   const names = await page.evaluate(() => ({
     mark: getComputedStyle(document.querySelector('.wordmark')!).animationName,
@@ -30,7 +34,7 @@ test('inner page header plays its intro on first load, then rests in place', asy
 
 test('the name starts centred in the header and ends at its left edge', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/about/');
+  await page.goto(OLD);
   // read the first keyframe of the wordmark's animation: it should put the name mid-header
   const start = await page.locator('.wordmark').evaluate((el) => {
     const header = el.closest('.site-header')!.getBoundingClientRect();
@@ -49,26 +53,26 @@ test('the name starts centred in the header and ends at its left edge', async ({
   expect(Math.abs(mark!.x - statement!.x)).toBeLessThanOrEqual(1);
 });
 
-test('the intro does not replay when moving between tabs', async ({ page }) => {
-  await page.goto('/about/');
+test('the intro does not replay when moving between two of these pages', async ({ page }) => {
+  await page.goto(OLD);
   await introDone(page);
-  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Work', exact: true }).click();
-  await page.waitForURL('**/work/');
-  await expect(page.locator('body')).toHaveAttribute('data-section', 'work');
+  await follow(page, '/another-missing-page/');
+  await page.waitForURL('**/another-missing-page/');
+  await expect(page.locator('.site-header')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.classList.contains('intro'))).toBe(false);
 });
 
-test('the intro plays when arriving from the home page', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'About', exact: true }).click();
-  await page.waitForURL('**/about/');
+test('the intro plays when arriving from a page without this header', async ({ page }) => {
+  await page.goto('/work/');
+  await follow(page, OLD);
+  await page.waitForURL(`**${OLD}`);
   await expect(page.locator('html')).toHaveClass(/(^|\s)intro(\s|$)/);
   await introDone(page);
 });
 
 test('reduced motion: no header intro', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/about/');
+  await page.goto(OLD);
   const names = await page.evaluate(() => [
     getComputedStyle(document.querySelector('.wordmark')!).animationName,
     ...[...document.querySelectorAll('.site-header nav li')].map((li) => getComputedStyle(li).animationName),
@@ -77,7 +81,8 @@ test('reduced motion: no header intro', async ({ page }) => {
 });
 
 test('tab changes animate: the page content and the header dot are their own transition parts', async ({ page }) => {
-  await page.goto('/about/');
+  test.skip(!casesLive, 'the 404 has no current tab, so no dot');
+  await page.goto('/cases/');
   const parts = await page.evaluate(() => ({
     main: getComputedStyle(document.querySelector('main')!).viewTransitionName,
     header: getComputedStyle(document.querySelector('.site-header')!).viewTransitionName,
@@ -88,15 +93,4 @@ test('tab changes animate: the page content and the header dot are their own tra
   expect(parts.header).toBe('site-header');
   expect(parts.dots).toEqual(['nav-dot']); // one dot, on the current tab, free to glide to the next
   expect(parts.dotParent).toBe('page');
-});
-
-test('after a tab change the dot sits on the new tab in its colour', async ({ page }) => {
-  await page.goto('/about/');
-  await introDone(page);
-  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Work', exact: true }).click();
-  await page.waitForURL('**/work/');
-  const current = page.getByRole('navigation', { name: 'Primary' }).locator('[aria-current="page"]');
-  await expect(current).toHaveText('Work');
-  await expect(current.locator('.nav-dot')).toHaveCount(1);
-  await expect(page.locator('.site-header .nav-dot')).toHaveCount(1);
 });

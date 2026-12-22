@@ -1,11 +1,11 @@
 // The site's inner sections, in nav order. Each section owns one of the
 // home cover's ball colours: the gradient for its dot, and an accent for links
 // and buttons on its pages (light end of the gradient on dark paper, a darker
-// shade on light paper). Project and post pages live under Work. Lab is listed
-// here always, but the header and footer only show it once a season is out
-// (see lab-content.ts).
+// shade on light paper). Project and post pages live under Work. Cases is listed
+// here always, but the header and footer only show it once a case is published
+// or announced (see cases-content.ts).
 
-export type SectionId = 'about' | 'work' | 'lab' | 'contact';
+export type SectionId = 'about' | 'work' | 'cases' | 'contact';
 
 export interface Section {
   id: SectionId;
@@ -19,7 +19,7 @@ export interface Section {
 export const SECTIONS: Section[] = [
   { id: 'about', label: 'About', href: '/about/', gradient: 'linear-gradient(135deg, #caa0ff, #8f47ff)', accentDark: '#caa0ff', accentLight: '#6b34d6' },
   { id: 'work', label: 'Work', href: '/work/', gradient: 'linear-gradient(135deg, #ffce6a, #ff7a30)', accentDark: '#ffb26b', accentLight: '#a8480a' },
-  { id: 'lab', label: 'Lab', href: '/lab/', gradient: 'linear-gradient(135deg, #d6ff7a, #5ee62a)', accentDark: '#d6ff7a', accentLight: '#3a7010' },
+  { id: 'cases', label: 'Cases', href: '/cases/', gradient: 'linear-gradient(135deg, #d6ff7a, #5ee62a)', accentDark: '#d6ff7a', accentLight: '#3a7010' },
   { id: 'contact', label: 'Contact', href: '/contact/', gradient: 'linear-gradient(135deg, #ff90c5, #ff3d9c)', accentDark: '#ff90c5', accentLight: '#c2186f' },
 ];
 
@@ -35,13 +35,13 @@ const PREFIXES: [string, SectionId][] = [
   ['/work', 'work'],
   ['/projects', 'work'],
   ['/writing', 'work'],
-  ['/lab', 'lab'],
+  ['/cases', 'cases'],
   ['/contact', 'contact'],
 ];
 
-/** The sections to list in the header and footer: Lab only once it has something to show. */
-export function navSections(labLive: boolean): Section[] {
-  return SECTIONS.filter((s) => s.id !== 'lab' || labLive);
+/** The sections to list in the header and footer: Cases only once it has something to show. */
+export function navSections(casesLive: boolean): Section[] {
+  return SECTIONS.filter((s) => s.id !== 'cases' || casesLive);
 }
 
 export function sectionForPath(pathname: string): SectionId | null {

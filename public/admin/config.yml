@@ -22,6 +22,9 @@ collections:
       - { name: "tags", label: "Tags", widget: "list", default: [], required: false }
       - { name: "coverImage", label: "Cover image", widget: "image", required: false }
       - { name: "coverAlt", label: "Cover image description", widget: "string", required: false, hint: "What the cover photo shows, for screen readers" }
+      - { name: "print", label: "Ink picture (Work page and top of its own page)", widget: "select", options: ["fork", "links", "targets", "photo"], required: false, hint: "Leave empty to print the cover image, or to show no picture if there isn't one" }
+      - { name: "printPhoto", label: "Photo to print", widget: "image", required: false, hint: "Only if it isn't the cover image" }
+      - { name: "printShift", label: "Move the photo up or down", widget: "number", default: 0, value_type: "float", min: -0.5, max: 0.5, step: 0.01, required: false }
       - { name: "draft", label: "Draft", widget: "boolean", default: false }
       - { name: "body", label: "Body", widget: "markdown" }
 
@@ -45,49 +48,61 @@ collections:
           - { name: "label", label: "Label", widget: "string" }
           - { name: "url", label: "URL", widget: "string" }
       - { name: "coverImage", label: "Cover image", widget: "image", required: false }
+      - { name: "print", label: "Ink picture (Work page and top of its own page)", widget: "select", options: ["fork", "links", "targets", "photo"], required: false, hint: "Leave empty to print the cover image, or to show no picture if there isn't one" }
+      - { name: "printPhoto", label: "Photo to print", widget: "image", required: false, hint: "Only if it isn't the cover image" }
+      - { name: "printShift", label: "Move the photo up or down", widget: "number", default: 0, value_type: "float", min: -0.5, max: 0.5, step: 0.01, required: false }
       - { name: "featured", label: "Featured on home", widget: "boolean", default: false }
       - { name: "order", label: "Sort order", widget: "number", default: 0, value_type: "int" }
+      - name: "pictures"
+        label: "Interactive pictures"
+        widget: "list"
+        required: false
+        hint: "Built for these two projects. Each goes at the end of the section whose heading you name"
+        fields:
+          - { name: "show", label: "Picture", widget: "select", options: ["loop", "alerts", "contain", "trace"] }
+          - { name: "after", label: "After the section called", widget: "string" }
       - name: "body"
         label: "Case study"
         widget: "markdown"
         hint: "Use ## Challenge, ## Contribution, ## Key decisions, ## Outcome"
 
-  - name: "seasons"
-    label: "Lab seasons"
-    folder: "src/content/seasons"
+  - name: "cases"
+    label: "Cases"
+    folder: "src/content/cases"
     create: true
     slug: "{{slug}}"
     extension: "md"
     format: "frontmatter"
     fields:
-      - { name: "number", label: "Season number", widget: "number", default: 1, value_type: "int", min: 1 }
-      - { name: "title", label: "Title", widget: "string", hint: "The problem, in a few words" }
-      - { name: "summary", label: "Summary", widget: "text", hint: "The problem and what the season builds, in a sentence or two" }
+      - { name: "number", label: "Case number", widget: "number", default: 1, value_type: "int", min: 1 }
+      - { name: "title", label: "Title", widget: "string", hint: "The incident, in a few words" }
+      - { name: "summary", label: "Summary", widget: "text", hint: "What happened, in a sentence or two. Public, sourced facts only." }
       - { name: "question", label: "Question", widget: "string", required: false, hint: "The line the overview ends on" }
-      - { name: "goal", label: "Goal", widget: "text", required: false, hint: "Starts with 'By the end:'" }
+      - { name: "goal", label: "Goal", widget: "text", required: false, hint: "What the case sets out to show" }
       - name: "wins"
         label: "What exists by the end"
         widget: "list"
         required: false
         fields:
           - { name: "text", label: "What", widget: "string" }
-          - { name: "step", label: "Comes with step", widget: "number", value_type: "int", min: 1 }
-      - name: "steps"
-        label: "Planned steps"
+          - { name: "part", label: "Comes with part", widget: "number", value_type: "int", min: 1 }
+      - name: "parts"
+        label: "Planned parts"
         widget: "list"
         required: false
+        hint: "Four: what happened, would my tenant have the same weak spots, the fix, how you'd notice"
         fields:
           - { name: "title", label: "Title", widget: "string" }
           - { name: "summary", label: "Summary", widget: "text" }
-      - { name: "colours", label: "Colours", widget: "list", hint: "One per step, in order, as hex like #FFE14A" }
+      - { name: "colours", label: "Colours", widget: "list", hint: "One per part, in order, as hex like #FFE14A" }
       - { name: "picture", label: "Picture", widget: "select", options: ["leftover-access"], required: false }
       - { name: "draft", label: "Draft", widget: "boolean", default: true }
-      - { name: "announce", label: "Show as coming soon", widget: "boolean", default: false, required: false, hint: "While this is a draft, list it on the Lab page as coming soon. Only the title and summary show." }
-      - { name: "body", label: "The problem", widget: "markdown", hint: "A few short paragraphs on the problem" }
+      - { name: "announce", label: "Show as coming soon", widget: "boolean", default: false, required: false, hint: "While this is a draft, list it on the Cases page as coming soon. Only the title and summary show." }
+      - { name: "body", label: "Overview", widget: "markdown", hint: "A few short paragraphs on the incident, with links to the sources" }
 
-  - name: "lab"
-    label: "Lab steps"
-    folder: "src/content/lab"
+  - name: "case-parts"
+    label: "Case parts"
+    folder: "src/content/case-parts"
     create: true
     slug: "{{slug}}"
     extension: "md"
@@ -95,14 +110,73 @@ collections:
     fields:
       - { name: "title", label: "Title", widget: "string" }
       - { name: "date", label: "Date", widget: "datetime", picker_utc: false }
-      - { name: "summary", label: "Summary", widget: "text", hint: "One line: what was built and what it showed" }
-      - { name: "season", label: "Season", widget: "number", default: 1, value_type: "int", min: 1 }
-      - { name: "episode", label: "Step number", widget: "number", default: 1, value_type: "int", min: 1 }
+      - { name: "summary", label: "Summary", widget: "text", hint: "One line: what this part covers and what it showed" }
+      - { name: "case", label: "Case", widget: "number", default: 1, value_type: "int", min: 1 }
+      - { name: "part", label: "Part number", widget: "number", default: 1, value_type: "int", min: 1, max: 4 }
       - { name: "verdict", label: "Verdict", widget: "string", required: false, hint: "The answer in a few words" }
       - { name: "verdictNote", label: "Verdict, one sentence more", widget: "string", required: false }
       - { name: "repo", label: "Repo link", widget: "string", required: false }
       - { name: "tags", label: "Tags", widget: "list", default: [], required: false }
       - { name: "draft", label: "Draft", widget: "boolean", default: true }
+      - { name: "diagram", label: "Story picture", widget: "select", options: ["midnight-blizzard"], required: false, hint: "Part 1: the built-in picture the moments are told on" }
+      - name: "before"
+        label: "Before the first moment"
+        widget: "object"
+        required: false
+        fields:
+          - { name: "title", label: "Title", widget: "string" }
+          - { name: "plain", label: "Text", widget: "text" }
+      - name: "moments"
+        label: "Moments"
+        widget: "list"
+        required: false
+        hint: "In the order the picture expects. Only publicly sourced facts, and every moment names its sources"
+        fields:
+          - { name: "when", label: "When", widget: "string", required: false }
+          - { name: "title", label: "Title", widget: "string" }
+          - { name: "plain", label: "In plain words", widget: "text" }
+          - name: "facts"
+            label: "Facts"
+            widget: "list"
+            required: false
+            fields:
+              - { name: "term", label: "Term", widget: "string" }
+              - { name: "text", label: "Text", widget: "string", hint: "`backticks` show as code" }
+          - { name: "quote", label: "The report's exact words", widget: "text", required: false, hint: "Check it against the source page first" }
+          - { name: "sources", label: "Sources", widget: "list", hint: "Keys from the list below, like S2" }
+      - name: "sources"
+        label: "Sources"
+        widget: "list"
+        required: false
+        fields:
+          - { name: "key", label: "Key", widget: "string" }
+          - { name: "name", label: "Name", widget: "string" }
+          - { name: "href", label: "Link", widget: "string" }
+      - { name: "note", label: "Small print under the picture", widget: "text", required: false }
+      - name: "tenant"
+        label: "My test tenant (parts 2 and 3)"
+        widget: "object"
+        required: false
+        fields:
+          - { name: "title", label: "Title", widget: "string" }
+          - { name: "sub", label: "Under the title", widget: "string", required: false }
+          - { name: "was", label: "As it was: the line under the switch", widget: "text" }
+          - { name: "fixed", label: "With the fix: the line under the switch", widget: "text" }
+          - name: "areas"
+            label: "Areas"
+            widget: "list"
+            fields:
+              - { name: "name", label: "Name", widget: "string" }
+              - name: "items"
+                label: "Things a check looks at"
+                widget: "list"
+                fields:
+                  - { name: "icon", label: "Icon", widget: "select", options: ["user", "app", "key", "setting"] }
+                  - { name: "name", label: "Name", widget: "string" }
+                  - { name: "check", label: "Check", widget: "string", hint: "Its ID, like APP-1" }
+                  - { name: "finding", label: "What it found", widget: "string", required: false }
+                  - { name: "fixed", label: "After the fix", widget: "string", required: false }
+                  - { name: "clean", label: "Or, if it found nothing", widget: "string", required: false }
       - name: "body"
         label: "Write-up"
         widget: "markdown"

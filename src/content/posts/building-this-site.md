@@ -4,6 +4,7 @@ date: 2026-06-27
 summary: "How I built and deployed this site, the deploy step that tripped me up, and the security findings I caught when I scanned my own work."
 tags: ["cloudflare", "deployment", "security", "astro"]
 draft: false
+print: targets
 ---
 
 Something I wanted to do recently is create a good looking personal website, so here it is! Here's how the build went, the parts of deploying that tripped me up, and what I found when I performed a security scan.

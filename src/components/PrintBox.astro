@@ -1,0 +1,8 @@
+---
+// The box an ink-dot picture is printed in. src/scripts/print.js finds it by data-print and
+// draws it on the page's one canvas; without WebGL the still shows instead.
+import type { Print } from '../lib/prints';
+interface Props { print: Print; other?: boolean; as?: 'div' | 'span'; label?: string }
+const { print, other = false, as: Tag = 'div', label } = Astro.props;
+---
+<Tag data-print={print.kind} data-photo={print.photo} data-at={print.at} data-at-narrow={print.atNarrow} data-edges={print.edges} data-edges-narrow={print.edgesNarrow} data-ground={other ? 'other' : undefined} role={label ? 'img' : undefined} aria-label={label}>{print.photo && <img class="still" src={print.photo} alt="" loading="lazy" style="width: 100%; height: 100%; object-fit: cover" />}<slot /></Tag>

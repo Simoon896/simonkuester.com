@@ -1,0 +1,134 @@
+---
+// What every page's <head> holds, whichever layout it uses: icons, titles, share tags,
+// the page-change router, and the small script that sets the theme before first paint.
+import { ClientRouter } from 'astro:transitions';
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+  /** Font files to preload. */
+  fonts: string[];
+  /** Faces the load-in animations wait for, as CSS font shorthands. */
+  waitFor: string[];
+}
+
+const {
+  title,
+  description = 'Simon Kuester, cybersecurity professional. Experience, projects, and writing.',
+  image = '/og.png',
+  type = 'website',
+  fonts,
+  waitFor,
+} = Astro.props;
+
+const fullTitle = title === 'Simon Kuester' ? title : `${title} | Simon Kuester`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(image, Astro.site);
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="canonical" href={canonical} />
+<link rel="alternate" type="application/rss+xml" title="Simon Kuester | Writing" href="/rss.xml" />
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+
+<ClientRouter />
+
+{fonts.map((f) => <link rel="preload" as="font" type="font/woff2" href={f} crossorigin />)}
+
+<meta property="og:type" content={type} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={ogImage} />
+<meta name="twitter:card" content="summary_large_image" />
+
+<!-- Set theme before paint, re-apply after each view transition (no flash), and
+     handle the toggle via one delegated listener so it keeps working across swaps.
+     Also runs the two load-in animations' bookkeeping (see the comments inside). -->
+<script is:inline data-fonts={waitFor.join('|')}>
+  (() => {
+    const faces = document.currentScript?.dataset.fonts?.split('|') ?? [];
+    const root = document.documentElement;
+    const apply = () => {
+      const saved = localStorage.getItem('theme');
+      root.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+    };
+    apply();
+    if (!window.__themeBound) {
+      window.__themeBound = true;
+      document.addEventListener('astro:after-swap', apply);
+      document.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? e.target.closest('#theme-toggle') : null;
+        if (!t) return;
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+      });
+
+      // Header intro (html.intro): the name slides from the middle to the left and the
+      // tabs slide out to the right. Played when the header first appears: on a fresh
+      // load of an inner page, and when arriving from a page without that header (Home,
+      // Work). The class is cleared once the animation has had time to finish, so
+      // moving between tabs never replays it.
+      let introTimer = 0;
+      const armIntroEnd = () => {
+        clearTimeout(introTimer);
+        introTimer = setTimeout(() => root.classList.remove('intro'), 2000);
+      };
+      window.__playIntro = () => {
+        root.classList.add('intro');
+        if (!root.classList.contains('fonts-pending')) armIntroEnd();
+      };
+      // Clicking the tab you're already on goes back to the top instead of replaying
+      // the page change. Leaving from far down a page (the header is out of sight),
+      // nothing travels: html.vt-far turns the moving parts off for that one change.
+      document.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+        if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+        const to = new URL(a.href, location.href);
+        if (to.origin !== location.origin || to.pathname !== location.pathname || to.search !== location.search || to.hash) return;
+        e.preventDefault(); // caught first (capture), so the router leaves it alone
+        window.scrollTo({ top: 0 });
+      }, true);
+      document.addEventListener('astro:before-preparation', () => {
+        root.classList.toggle('vt-far', window.scrollY > 120);
+      });
+      let hadHeader = true;
+      document.addEventListener('astro:before-swap', () => { hadHeader = !!document.querySelector('.site-header'); });
+      document.addEventListener('astro:after-swap', () => {
+        if (!hadHeader && document.querySelector('.site-header')) window.__playIntro();
+        // Cases: blobs land one after another on a fresh load (html:not(.arrived)).
+        // After moving here from another page they are already in place.
+        root.classList.add('arrived');
+        root.classList.remove('vt-far');
+      });
+
+      // First load only: hold both load-ins (html.fonts-pending pauses them) until the
+      // display font is ready, so a name never changes typeface halfway through.
+      // Released after 1.2s no matter what, and never set at all without JavaScript.
+      root.classList.add('fonts-pending');
+      const release = () => {
+        if (!root.classList.contains('fonts-pending')) return;
+        root.classList.remove('fonts-pending');
+        if (root.classList.contains('intro')) armIntroEnd();
+      };
+      const wait = () => {
+        const ready = document.fonts
+          ? Promise.all(faces.map((f) => document.fonts.load(f))).then(() => document.fonts.ready)
+          : Promise.resolve();
+        ready.then(release, release);
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wait);
+      else wait();
+      setTimeout(release, 1200);
+    }
+  })();
+</script>

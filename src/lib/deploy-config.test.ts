@@ -19,7 +19,16 @@ describe('Cloudflare deploy config', () => {
     const rules = read('public/_redirects').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
     expect(rules).toContain('/projects/ /work/ 301');
     expect(rules).toContain('/writing/ /work/ 301');
-    // Lab is a section with its own page: a redirect here would hide it
-    expect(rules.some((r) => r.startsWith('/lab'))).toBe(false);
+    // Cases is a section with its own page: a redirect here would hide it
+    expect(rules.some((r) => r.startsWith('/cases'))).toBe(false);
+  });
+
+  it('301s the old Lab address, and anything under it, to Cases', () => {
+    const rules = read('public/_redirects').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+    expect(rules).toContain('/lab /cases/ 301');
+    expect(rules).toContain('/lab/ /cases/ 301');
+    expect(rules).toContain('/lab/* /cases/ 301');
+    // the built site carries the same redirect for /lab/, for hosts that ignore _redirects
+    expect(read('astro.config.mjs')).toContain("'/lab': '/cases/'");
   });
 });

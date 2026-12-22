@@ -1,0 +1,10 @@
+---
+// The menu on the redesigned long pages. It stays put while the page scrolls; the page's
+// script blurs what is behind it and flips its colour (data-docked, data-flip).
+import SceneNav from './SceneNav.astro';
+import SceneToggle from './SceneToggle.astro';
+---
+<div class="menu" data-ref="menu">
+  <SceneNav />
+  <SceneToggle />
+</div>
