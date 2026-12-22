@@ -17,7 +17,8 @@ void main(){
 const GRAINS = `precision highp float;
 layout(location=0) in vec4 aA; layout(location=1) in vec4 aB; layout(location=2) in vec4 aR;
 uniform vec3 uA,uB; uniform vec2 uTurn,uView; uniform float uMix,uStir,uSweep,uTime,uSize,uThin; out float vL; out float vA;
-vec3 place(vec4 a,vec3 at,float turn){float beam=step(1.5,a.w); float t=turn+beam*uTime*.42; float c=cos(t),s=sin(t); vec3 q=vec3(a.x*c+a.z*s,a.y,-a.x*s+a.z*c); return vec3(q.xy*at.z+at.xy,q.z*at.z);}
+// a brightness above 2 marks a falling grain, whose z is how far it falls
+vec3 place(vec4 a,vec3 at,float turn){float falls=step(1.5,a.w); a.y-=falls*a.z*pow(fract(uTime*.38+aR.x),1.5); a.z*=1.-falls; float c=cos(turn),s=sin(turn); vec3 q=vec3(a.x*c+a.z*s,a.y,-a.x*s+a.z*c); return vec3(q.xy*at.z+at.xy,q.z*at.z);}
 void main(){
   float wait=mix(aR.x,clamp(aA.x*.5+.5,0.,1.),uSweep); float m=smoothstep(0.,1.,clamp(uMix*1.75-wait*.75,0.,1.));
   vec3 a=place(aA,uA,uTurn.x),b=place(aB,uB,uTurn.y),p=mix(a,b,m); float arc=sin(3.14159*m)*uStir;
@@ -26,10 +27,10 @@ void main(){
   p.xy+=arc*(swirl*(.16+.22*aR.y)+vec2(.34*aR.z,.16+.22*aR.w)); p.z+=arc*(aR.z-.5)*1.4;
   // at rest, a slow breath
   p.xy+=.0035*vec2(sin(uTime*.9+aR.x*40.),cos(uTime*.8+aR.y*40.)); float drift=step(.965,aR.w); float d=fract(uTime*.035+aR.x); p.xy+=drift*vec2(d*.75,.10*sin(d*6.+aR.y*6.)+d*.16)*(1.-arc);
-  float beam=mix(step(1.5,aA.w),step(1.5,aB.w),m); float la=aA.w>1.5?aA.w-2.:aA.w,lb=aB.w>1.5?aB.w-2.:aB.w; vL=mix(la,lb,m);
+  float la=aA.w>1.5?aA.w-2.:aA.w,lb=aB.w>1.5?aB.w-2.:aB.w; vL=mix(la,lb,m);
   float w=1./(1.-clamp(p.z,-1.6,1.6)*.24); gl_Position=vec4(p.x*w/uView.x,p.y*w,0.,1.);
-  gl_PointSize=max(1.,uSize*(.62+.85*aR.y*aR.y)*w*(1.+.5*beam));
-  vA=mix(1.,.30+.40*vL,beam)*mix(1.,.75*sin(3.14159*d),drift)*uView.y*(1.-uThin*arc);
+  gl_PointSize=max(1.,uSize*(.62+.85*aR.y*aR.y)*w);
+  vA=mix(1.,.75*sin(3.14159*d),drift)*uView.y*(1.-uThin*arc);
 }`;
 const GRAIN = `precision highp float; in float vL; in float vA; uniform float uPaper; out vec4 o;
 void main(){vec2 q=gl_PointCoord-.5; float a=smoothstep(.5,.30,length(q))*vA; float l=clamp(vL,0.,1.);
@@ -42,13 +43,23 @@ const rnd = (() => { let s = 20261221; return () => { s = (s + 0x6D2B79F5) | 0; 
 // Turn a drawing into grains. Grey level = how brightly a grain is lit, alpha = how thickly they lie.
 function pour(draw, depth = 0.22) {
   const S = 520, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); draw(x, S);
-  const d = x.getImageData(0, 0, S, S).data, w = new Float32Array(S * S + 1), out = new Float32Array(N * 4); let sum = 0;
+  return settle(x.getImageData(0, 0, S, S).data, S, depth);
+}
+// A carved picture was modelled and lit beforehand: red is the light on it, green how near it is, blue how thickly the grains lie.
+const carved = (im) => {
+  const S = 560, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, S, S);
+  const d = x.getImageData(0, 0, S, S).data, near = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) { near[i] = d[i * 4 + 1] / 255 - 0.5; d[i * 4 + 3] = d[i * 4 + 2] < 10 ? 0 : d[i * 4 + 2]; }
+  return settle(d, S, 0.02, near);
+};
+function settle(d, S, depth, near) {
+  const w = new Float32Array(S * S + 1), out = new Float32Array(N * 4); let sum = 0;
   for (let i = 0; i < S * S; i++) { sum += (d[i * 4 + 3] / 255) * (0.35 + (0.65 * d[i * 4]) / 255); w[i + 1] = sum; }
   for (let n = 0; n < N; n++) {
     const r = ((n + rnd()) / N) * sum; let a = 0, b = S * S; while (a < b - 1) { const m = (a + b) >> 1; if (w[m] <= r) a = m; else b = m; }
     const px = a % S, py = Math.floor(a / S), l = d[a * 4] / 255;
     const loose = rnd() < 0.09 ? Math.pow(rnd(), 2) * 0.16 : 0.004, th = rnd() * 6.283; // a few grains never quite settle
-    out[n * 4] = ((px + rnd()) / S) * 2 - 1 + Math.cos(th) * loose; out[n * 4 + 1] = 1 - ((py + rnd()) / S) * 2 + Math.sin(th) * loose; out[n * 4 + 2] = (rnd() - 0.5) * depth * 0.35 + (l - 0.5) * depth; out[n * 4 + 3] = Math.min(1, Math.max(0, l + (rnd() - 0.5) * 0.16));
+    out[n * 4] = ((px + rnd()) / S) * 2 - 1 + Math.cos(th) * loose; out[n * 4 + 1] = 1 - ((py + rnd()) / S) * 2 + Math.sin(th) * loose; out[n * 4 + 2] = (rnd() - 0.5) * depth * 0.35 + (near ? near[a] * 0.9 : (l - 0.5) * depth); out[n * 4 + 3] = Math.min(1, Math.max(0, l + (rnd() - 0.5) * 0.16));
   }
   return shuffle(out);
 }
@@ -56,50 +67,21 @@ function shuffle(a) { for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd
 const grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
 const fade = (x, x0, y0, x1, y1, ...st) => { const g = x.createLinearGradient(x0, y0, x1, y1); st.forEach(([p, v, a]) => g.addColorStop(p, grey(v, a))); return g; };
 const poly = (x, pts, fill) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fillStyle = fill; x.fill(); };
-const box = (x, a, b, w, h, r, fill) => { x.beginPath(); x.roundRect(a, b, w, h, r); x.fillStyle = fill; x.fill(); };
 const disc = (x, a, b, rx, ry, fill) => { x.beginPath(); x.ellipse(a, b, rx, ry, 0, 0, 7); x.fillStyle = fill; x.fill(); };
-const wear = (x, S, f) => { const im = x.getImageData(0, 0, S, S), d = im.data; for (let i = 0; i < S * S; i++) d[i * 4 + 3] *= f(i % S, Math.floor(i / S)); x.putImageData(im, 0, 0); };
 
+const falling = (a, every, grain) => { for (let i = 0; i < N; i += every) { const [x, y, far, light] = grain(); a.set([x, y, far, 2 + light], i * 4); } return a; };
+const CARVED = ['hourglass', 'sieve', 'prints'], picture = (form) => `/pictures/sand-${form}.webp`;
 const FORMS = {
+  ...Object.fromEntries(CARVED.map((form) => [form, carved])),
+  // a thin stream runs through the hourglass, and what passes the sieve rains down on the heap
+  hourglass: (im) => falling(carved(im), 90, () => [(rnd() - 0.5) * 0.016, 0.02, 0.27, 0.95]),
+  sieve: (im) => falling(carved(im), 34, () => { const x = (rnd() + rnd() + rnd() - 1.5) * 0.36; return [x, -0.13 + 0.26 * x * x, 0.30 + rnd() * 0.24, 0.62 + rnd() * 0.3]; }),
   cap: () => pour((x) => {
     x.beginPath(); x.moveTo(140, 262); x.lineTo(140, 352); x.bezierCurveTo(170, 412, 350, 412, 380, 352); x.lineTo(380, 262); x.closePath(); x.fillStyle = fade(x, 140, 0, 380, 0, [0, 150], [0.35, 95], [1, 25]); x.fill();
     poly(x, [[260, 122], [492, 222], [260, 322], [28, 222]], fade(x, 60, 150, 440, 300, [0, 255], [0.55, 175], [1, 95]));
     poly(x, [[28, 222], [260, 322], [260, 338], [28, 238]], grey(120)); poly(x, [[492, 222], [260, 322], [260, 338], [492, 238]], grey(40));
     disc(x, 260, 222, 13, 7, grey(255)); x.lineWidth = 7; x.strokeStyle = grey(255); x.beginPath(); x.moveTo(260, 222); x.quadraticCurveTo(360, 240, 424, 268); x.lineTo(424, 356); x.stroke();
     poly(x, [[412, 352], [436, 352], [446, 432], [402, 432]], fade(x, 402, 0, 446, 0, [0, 255], [1, 130]));
-  }, 0.30),
-  file: () => pour((x, S) => {
-    poly(x, [[120, 44], [322, 44], [404, 126], [404, 476], [120, 476]], fade(x, 120, 44, 404, 476, [0, 215], [0.6, 150], [1, 90]));
-    poly(x, [[322, 44], [404, 126], [322, 126]], grey(255));
-    x.globalCompositeOperation = 'destination-out'; [172, 206, 240].forEach((y, i) => box(x, 158, y, [208, 170, 208][i], 11, 5, '#000'));
-    poly(x, [[262, 280], [338, 412], [186, 412]], '#000'); x.globalCompositeOperation = 'source-over'; poly(x, [[262, 304], [318, 401], [206, 401]], grey(255));
-    x.globalCompositeOperation = 'destination-out'; box(x, 256, 332, 12, 36, 6, '#000'); disc(x, 262, 383, 7.5, 7.5, '#000'); x.globalCompositeOperation = 'source-over';
-    // the right-hand side is already coming apart
-    wear(x, S, (a, b) => { const e = (a - 250) / 170 + (b - 260) / 700; const n = Math.sin(a * 0.11 + Math.sin(b * 0.07) * 2) * Math.sin(b * 0.09 + a * 0.03) * 0.35 + (rnd() - 0.5) * 0.7; return e + n > 0.62 ? 0.04 : e + n > 0.30 ? 0.45 : 1; });
-    for (let i = 0; i < 1500; i++) { const t = rnd() ** 1.7; x.fillStyle = grey(140 + rnd() * 115, 0.75 * (1 - t)); x.fillRect(372 + t * 146 + rnd() * 8, 110 + rnd() * 330 - t * 70, 2.3, 2.3); }
-  }, 0.16),
-  lighthouse: () => {
-    const a = pour((x) => {
-      x.beginPath(); x.moveTo(20, 500); x.quadraticCurveTo(70, 420, 160, 424); x.quadraticCurveTo(230, 392, 330, 420); x.quadraticCurveTo(450, 428, 504, 500); x.closePath(); x.fillStyle = fade(x, 60, 400, 420, 500, [0, 150], [0.5, 85], [1, 25]); x.fill();
-      const w = (y) => 28 + (y - 168) * 0.135; for (let i = 0; i < 6; i++) { const y0 = 168 + i * 43, y1 = y0 + 43, l = i % 2 ? 0.42 : 1; poly(x, [[260 - w(y0), y0], [260 + w(y0), y0], [260 + w(y1), y1], [260 - w(y1), y1]], fade(x, 260 - w(y1), 0, 260 + w(y1), 0, [0, 190 * l], [0.3, 255 * l], [1, 45 * l])); }
-      box(x, 220, 152, 80, 15, 4, fade(x, 220, 0, 300, 0, [0, 230], [1, 70])); box(x, 238, 104, 44, 48, 3, grey(255)); [246, 260, 274].forEach((k) => { x.fillStyle = grey(60); x.fillRect(k - 1.5, 104, 3, 48); });
-      x.beginPath(); x.moveTo(228, 105); x.quadraticCurveTo(260, 52, 292, 105); x.closePath(); x.fillStyle = fade(x, 228, 0, 292, 0, [0, 220], [1, 60]); x.fill(); x.fillStyle = grey(230); x.fillRect(258, 54, 4, 26);
-    }, 0.26);
-    // One grain in seven is the beam. A brightness above 2 marks it, and the page turns it round the lamp.
-    for (let i = 0; i < N; i += 7) { const t = Math.pow(rnd(), 0.72), s = rnd() < 0.5 ? -1 : 1, q = (rnd() + rnd() + rnd()) / 1.5 - 1; a[i * 4] = s * (0.08 + t * 2.1); a[i * 4 + 1] = 0.508 + q * (0.03 + t * 0.20); a[i * 4 + 2] = (rnd() - 0.5) * 0.1; a[i * 4 + 3] = 2 + 0.95 * (1 - t * 0.72); }
-    return a;
-  },
-  pair: () => pour((x) => {
-    // a person
-    x.beginPath(); x.moveTo(14, 474); x.bezierCurveTo(16, 372, 62, 352, 98, 340); x.lineTo(98, 300); x.lineTo(158, 300); x.lineTo(158, 340); x.bezierCurveTo(194, 352, 240, 372, 242, 474); x.closePath(); x.fillStyle = fade(x, 14, 300, 242, 474, [0, 225], [0.5, 130], [1, 35]); x.fill();
-    x.fillStyle = grey(40, 0.9); x.beginPath(); x.ellipse(130, 312, 32, 14, 0, 0, 7); x.fill();
-    const g = x.createRadialGradient(106, 188, 8, 132, 226, 92); g.addColorStop(0, grey(255)); g.addColorStop(0.55, grey(170)); g.addColorStop(1, grey(38)); disc(x, 128, 226, 60, 78, g);
-    // an agent
-    box(x, 282, 366, 224, 110, 26, fade(x, 282, 366, 506, 476, [0, 215], [0.5, 120], [1, 35])); box(x, 372, 306, 44, 66, 4, fade(x, 372, 0, 416, 0, [0, 130], [1, 30]));
-    box(x, 316, 160, 156, 148, 30, fade(x, 316, 160, 472, 308, [0, 255], [0.5, 165], [1, 55])); box(x, 301, 208, 16, 52, 6, grey(150)); box(x, 471, 208, 16, 52, 6, grey(45));
-    x.fillStyle = grey(200); x.fillRect(391, 124, 6, 38); disc(x, 394, 116, 13, 13, grey(255));
-    x.globalCompositeOperation = 'destination-out'; box(x, 338, 196, 112, 56, 20, '#000'); x.globalCompositeOperation = 'source-over'; disc(x, 370, 224, 11, 11, grey(255)); disc(x, 418, 224, 11, 11, grey(255));
-    x.globalCompositeOperation = 'destination-out'; [356, 376, 396, 416].forEach((k) => box(x, k, 272, 12, 12, 3, '#000')); [[346, 404], [386, 404], [426, 404]].forEach(([a, b]) => disc(x, a + 8, b + 14, 8, 8, '#000')); x.globalCompositeOperation = 'source-over';
   }, 0.30),
   // Someone walked here: every step leads back to them.
   steps: () => pour((x, S) => {
@@ -130,9 +112,9 @@ const STORY = [
   { form: 'print', wide: [0, -0.62, 1.02], tall: [0, -0.52, 0.62], turn: 0.10 },
   { form: 'print', wide: [0.74, -0.03, 0.82], tall: [0, 0.42, 0.46], turn: -0.22 },
   { form: 'cap', wide: [-0.70, 0.02, 0.78], tall: [0, 0.44, 0.44], turn: 0.24 },
-  { form: 'file', wide: [0.70, -0.01, 0.80], tall: [0, 0.44, 0.44], turn: -0.20 },
-  { form: 'lighthouse', wide: [-0.72, -0.03, 0.82], tall: [0, 0.50, 0.40], turn: 0.08 },
-  { form: 'pair', wide: [0.72, -0.03, 0.80], tall: [0, 0.46, 0.44], turn: -0.16 },
+  { form: 'hourglass', wide: [0.74, -0.02, 0.86], tall: [0, 0.41, 0.42], turn: 0 },
+  { form: 'sieve', wide: [-0.72, -0.03, 0.86], tall: [0, 0.42, 0.43], turn: 0 },
+  { form: 'prints', wide: [0.72, 0.00, 0.82], tall: [0, 0.44, 0.46], turn: 0 },
   { form: 'steps', wide: [-0.70, 0.00, 0.84], tall: [0, 0.44, 0.46], turn: 0.10 },
   { form: 'dunes', wide: [0, -0.20, 1.0], tall: [0, -0.26, 0.9], turn: 0 },
 ];
@@ -180,9 +162,10 @@ export class About extends Scene {
       this.kick();
       let im = null; try { im = ready(this.relief) ?? await loadRelief(this.relief); } catch (e) {}
       await Promise.resolve(); // arriveFromHome() is called right after mount, and has to come first
-      if (this.dead) return; const made = {};
-      for (const s of STORY) { const f = s.form === 'print' && !im ? 'cap' : s.form; if (!made[f]) { made[f] = load(sand(f, im)); if (this.arriving && !this.forms) { this.forms = [made[f], made[f]]; this.el.stage.dataset.from = f; this.born = document.timeline.currentTime ?? performance.now(); this.kick(); await this.wait(700); } await this.wait(this.arriving ? 50 : 0); if (this.dead) return; } }
-      this.forms = STORY.map((s) => made[s.form === 'print' && !im ? 'cap' : s.form]); this.born ??= performance.now(); this.kick();
+      if (this.dead) return; const made = {}, pics = { print: im };
+      CARVED.forEach((f) => loadRelief(picture(f)).catch(() => {})); // all at once, so none waits for another
+      for (const s of STORY) { let f = s.form; if (CARVED.includes(f)) pics[f] = await loadRelief(picture(f)).catch(() => null); if (this.dead) return; if (f in pics && !pics[f]) f = 'cap'; if (!made[f]) { made[f] = load(sand(f, pics[f])); if (this.arriving && !this.forms) { this.forms = [made[f], made[f]]; this.el.stage.dataset.from = f; this.born = document.timeline.currentTime ?? performance.now(); this.kick(); await this.wait(700); } await this.wait(this.arriving ? 50 : 0); if (this.dead) return; } }
+      this.forms = STORY.map((s) => made[s.form in pics && !pics[s.form] ? 'cap' : s.form]); this.born ??= performance.now(); this.kick();
     } catch (e) { this.fail(e); }
   }
   draw(i, m, w, h, px, t, shown, from) {
