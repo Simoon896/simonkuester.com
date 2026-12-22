@@ -115,7 +115,7 @@ footer { padding: 0 24px 48px; display: flex; flex-wrap: wrap; justify-content: 
 @media (max-width: 1000px), (max-aspect-ratio: 102/100) {
   /* one column: the picture stands in the room above the words */
   .part:not(.last) { min-height: 0; align-items: flex-end; justify-content: center; padding-top: 48svh; padding-bottom: 6svh; }
-  .part.open { min-height: 100svh; padding-top: 230px; }
+  .part.open { min-height: 100svh; padding-top: max(240px, 39svh); }
   .part:not(.last) .words { width: min(600px, 100%); gap: 14px; }
 }
 @media (max-width: 760px) {
