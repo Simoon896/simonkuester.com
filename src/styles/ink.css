@@ -104,7 +104,7 @@ figcaption { font-size: 16px; line-height: 1.45; }
 .post-top .big { max-width: 11.5em; font-size: clamp(42px, 6.2vw, 94px); } .post-top p { font-size: 18px; font-weight: 600; line-height: 1.5; }
 .cover { position: relative; height: clamp(320px, 40vw, 600px); } .cover [data-print] { position: absolute; inset: 0; }
 .read { display: grid; grid-template-columns: 200px minmax(0, 680px) 200px; justify-content: space-between; padding-top: clamp(56px, 7vw, 100px); padding-bottom: clamp(70px, 8vw, 120px); }
-.contents { position: sticky; top: 120px; align-self: start; display: flex; flex-direction: column; font-size: 16px; line-height: 1.35; }
+.contents { text-wrap: balance; position: sticky; top: 120px; align-self: start; display: flex; flex-direction: column; font-size: 16px; line-height: 1.35; }
 .contents a { display: grid; grid-template-columns: 16px 1fr; gap: 12px; align-items: baseline; padding: 9px 0; } .contents a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .contents a::before { content: ''; width: 11px; height: 11px; border-radius: 50%; background: currentColor; transform: scale(.36); transition: transform .35s cubic-bezier(.3, .8, .2, 1); }
 .contents a[aria-current] { font-weight: 650; } .contents a[aria-current]::before { transform: none; }
@@ -120,6 +120,17 @@ figcaption { font-size: 16px; line-height: 1.45; }
 .prose img { display: block; width: 100%; height: auto; }
 .prose .topics { margin-top: 30px; font-size: 17px; }
 
+/* On a wide screen the contents list has the left margin to itself: photos and quotes start
+   where the text starts and reach out to the right, so they never run over the list. */
+@media (min-width: 1101px) {
+  .read:has(.contents) { grid-template-columns: minmax(240px, 1fr) minmax(0, 680px) minmax(0, 1fr); }
+  .read:has(.contents) .contents { width: 200px; }
+  .read:has(.contents) .prose { grid-column: 2 / 4; display: grid; grid-template-columns: subgrid; gap: 26px 0; align-content: start; }
+  .read:has(.contents) .prose > * { grid-column: 1; min-width: 0; }
+  [data-scene='print'] .read:has(.contents) .prose > :is(blockquote, p:has(> img)) { grid-column: 1 / -1; left: 0; width: auto; transform: none; }
+  .read:has(.contents) .prose blockquote p { text-align: left; }
+}
+@media (max-width: 360px) { .drawing button { height: 36px; } }
 @media (max-width: 1100px) { .read { grid-template-columns: minmax(0, 680px); justify-content: center; } .prose { grid-column: 1; } .contents, .read > .contents { display: none; } }
 @media (max-width: 860px) {
   .intro { grid-template-columns: 1fr; gap: 34px; } .project-top { height: clamp(600px, 100svh, 800px); }

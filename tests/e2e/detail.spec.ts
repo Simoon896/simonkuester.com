@@ -131,3 +131,19 @@ test('without WebGL projects and posts show ready-made pictures and plain photos
     expect(await page.locator('[data-print]').evaluate((el) => getComputedStyle(el).backgroundImage), path).toContain(file);
   }
 });
+
+for (const width of [1110, 1280, 1920]) {
+  test(`photos and quotes keep clear of the contents list at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of [BOOTH, FIRST]) {
+      await page.goto(path);
+      const gap = await page.evaluate(() => {
+        const words = [...document.querySelectorAll('.contents a')].map((a) => { const r = document.createRange(); r.selectNodeContents(a); return r.getBoundingClientRect().right; });
+        const text = [...document.querySelectorAll('.prose > *, .prose img')].map((e) => e.getBoundingClientRect().left);
+        return Math.min(...text) - Math.max(...words);
+      });
+      expect(gap, path).toBeGreaterThan(20);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
+    }
+  });
+}
