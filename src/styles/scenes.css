@@ -53,6 +53,7 @@ h2 { font-size: clamp(38px, 5vw, 74px); line-height: 1.04; letter-spacing: -.03e
 /* ---- menu ---- */
 .nav { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 30px; max-width: calc(100% - 96px); margin: 0 auto; font-size: 17px; font-weight: 650; }
 .nav .me { font-family: var(--serif); font-size: 20px; text-align: center; }
+:root[data-theme='light'] .theme-toggle .sun, :root:not([data-theme='light']) .theme-toggle .moon { display: none; }
 .theme-toggle { position: absolute; z-index: 2; top: 20px; right: 20px; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: none; }
 /* on the long pages it stays put, with a soft blur behind it once you scroll */
 .menu { --behind: var(--page); position: fixed; z-index: 20; top: 0; left: 0; right: 0; padding: 20px 24px; transition: color .35s; pointer-events: none; }

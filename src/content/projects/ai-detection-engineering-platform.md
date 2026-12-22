@@ -7,12 +7,13 @@ tools:
   - Wazuh
   - Atomic Red Team
 summary: Detection-engineering tools for a Wazuh MCP server that let an AI agent author rules, validate them live, and cut false positives ~90%.
+line: An AI agent that helps me tune noisy alert rules, and asks before it changes anything.
 links:
-  - label: Repo
+  - label: Code on GitHub
     url: https://github.com/Simoon896/ai-detection-engineering-platform
 coverImage: /uploads/project-1.png
 featured: true
-order: 1
+order: 2
 print: fork
 pictures:
   - show: loop
@@ -35,4 +36,4 @@ The tools that change anything, like editing a rule or restarting the manager, a
 
 ## Outcome
 
-What came out of it is a working detection-engineering assistant. Tuning that used to be a string of manual steps now happens in a conversation, checked against true-positive samples before anything ships. On a Windows baseline I used it to cut high and critical false positives by about 90% without losing real detections, and the gated, test-only design kept it safe to point at a live SIEM. It was really fun and interesting to build out, so check it out!
+What came out of it is a working detection-engineering assistant. Tuning that used to be a string of manual steps now happens in a conversation, checked against true-positive samples before anything ships. On a Windows baseline I used it to cut high and critical false positives by about 90% without losing real detections, and the gated, test-only design kept production out of reach. It was really fun and interesting to build out, so check it out!

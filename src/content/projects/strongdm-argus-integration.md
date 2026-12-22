@@ -8,9 +8,10 @@ tools:
   - PAM / ITDR
   - Active Response
 summary: Connected StrongDM privileged sessions to Argus XDR so every action on a privileged account traces back to a real person, with automated containment.
+line: Ties every privileged session back to a real person.
 links:
-  - label: Live demo
-    url: https://argusbygenix.com/strongdm-integration-with-argus/
+  - label: On the Argus site
+    url: https://argusbygenix.com/partners/strongdm/
 coverImage: /uploads/strongdm logo.png
 featured: true
 order: 1
@@ -28,7 +29,7 @@ StrongDM records what happens in privileged sessions, but those logs often sit o
 
 ## Contribution
 
-I built the integration that closes that gap. It feeds StrongDM's privileged-session logs into Argus, our converged cybersecurity platform solution, and ties every session back to the real identity behind it along with their access level and permissions. That gives the detections actual context instead of raw privileged activity with no session trail. I added automated response on top, so Argus can cut a session, disable an account, or pull access the moment something looks out of scope. I also built the interactive demo on our site that walks people through how the whole thing works.
+I built the integration that closes that gap. It feeds StrongDM's privileged-session logs into Argus, our converged cybersecurity platform, and ties every session back to the real identity behind it along with their access level and permissions. That gives the detections actual context instead of raw privileged activity with no session trail. I added automated response on top, so Argus can cut a session, disable an account, or pull access the moment something looks out of scope. I also built the interactive demo on our site that walks people through how the whole thing works.
 
 ## Key decisions
 

@@ -17,8 +17,8 @@ const posts = (await getCollection('posts', ({ data }) => !data.draft))
 // The papers alternate like a checkerboard: projects start on the page's own colour,
 // writing on the opposite one.
 const columns = [
-  { title: 'Projects', tiles: projects.map((p, i) => ({ href: `/projects/${p.id}/`, name: p.data.title, when: p.data.period, print: printFor(p.data), other: i % 2 === 1 })) },
-  { title: 'Writing', tiles: posts.map((p, i) => ({ href: `/writing/${p.id}/`, name: p.data.title, when: p.data.date, print: printFor(p.data), other: i % 2 === 0 })) },
+  { title: 'Projects', tiles: projects.map((p, i) => ({ href: `/projects/${p.id}/`, name: p.data.title, line: p.data.line, when: p.data.period, print: printFor(p.data), other: i % 2 === 1 })) },
+  { title: 'Writing', tiles: posts.map((p, i) => ({ href: `/writing/${p.id}/`, name: p.data.title, line: p.data.line, when: p.data.date, print: printFor(p.data), other: i % 2 === 0 })) },
 ];
 ---
 <SceneLayout title="Work" description="Projects and writing by Simon Kuester: detection engineering, security automation, and identity.">
@@ -31,10 +31,10 @@ const columns = [
         {columns.map((c) => (
           <section>
             <h2>{c.title}</h2>
-            {c.tiles.map(({ href, name, when, print, other }) => (
+            {c.tiles.map(({ href, name, line, when, print, other }) => (
               <a class:list={['tile', { other }]} href={href}>
                 {print && <PrintBox as="span" print={print} other={other} />}
-                <span class="cap"><span class="name">{name}</span><span class="date">{when instanceof Date ? <FormattedDate date={when} /> : when}</span></span>
+                <span class="cap"><span class="name">{name}</span><span class="date">{when instanceof Date ? <FormattedDate date={when} /> : when}</span>{line && <span class="line">{line}</span>}</span>
               </a>
             ))}
           </section>

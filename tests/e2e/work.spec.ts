@@ -53,7 +53,19 @@ test('without WebGL every tile shows a ready-made picture on the right paper', a
   await page.goto('/work/');
   const still = (kind: string) => page.locator(`[data-print="${kind}"]`).evaluate((el) => getComputedStyle(el).backgroundImage);
   await expect(page.locator('[data-print="photo"] .still')).toBeVisible();
-  expect([await still('fork'), await still('links')]).toEqual([expect.stringContaining('fork-night'), expect.stringContaining('links-day')]);
+  // a tile on the other paper shows the other theme's still
+  const check = async (own: string, other: string) => {
+    for (const kind of ['fork', 'links', 'targets']) {
+      const ground = await page.locator(`[data-print="${kind}"]`).getAttribute('data-ground');
+      expect(await still(kind)).toContain(`${kind}-${ground === 'other' ? other : own}`);
+    }
+  };
+  await check('night', 'day');
   await page.getByRole('button', { name: 'Toggle theme' }).click();
-  expect([await still('fork'), await still('links')]).toEqual([expect.stringContaining('fork-day'), expect.stringContaining('links-night')]);
+  await check('day', 'night');
+});
+
+test('tiles can say in one line what they are', async ({ page }) => {
+  await page.goto('/work/');
+  await expect(page.locator('.tile .line')).not.toHaveCount(0);
 });

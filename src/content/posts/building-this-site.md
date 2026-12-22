@@ -2,6 +2,7 @@
 title: "First post! The process of building my website"
 date: 2026-06-27
 summary: "How I built and deployed this site, the deploy step that tripped me up, and the security findings I caught when I scanned my own work."
+line: "The build, the deploy step that tripped me up, and a security scan of my own work."
 tags: ["cloudflare", "deployment", "security", "astro"]
 draft: false
 print: targets

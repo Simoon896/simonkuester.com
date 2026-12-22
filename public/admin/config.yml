@@ -19,6 +19,7 @@ collections:
       - { name: "title", label: "Title", widget: "string" }
       - { name: "date", label: "Date", widget: "datetime", picker_utc: false }
       - { name: "summary", label: "Summary", widget: "text" }
+      - { name: "line", label: "One line", widget: "string", required: false, hint: "One plain sentence under the title on the Work page" }
       - { name: "tags", label: "Tags", widget: "list", default: [], required: false }
       - { name: "coverImage", label: "Cover image", widget: "image", required: false }
       - { name: "coverAlt", label: "Cover image description", widget: "string", required: false, hint: "What the cover photo shows, for screen readers" }
@@ -40,6 +41,7 @@ collections:
       - { name: "period", label: "Period", widget: "string", hint: "e.g. 2024-2025" }
       - { name: "tools", label: "Tools", widget: "list", default: [] }
       - { name: "summary", label: "Summary", widget: "text", hint: "Lead with problem + outcome" }
+      - { name: "line", label: "One line", widget: "string", required: false, hint: "One plain sentence under the title on the Work page" }
       - name: "links"
         label: "Links"
         widget: "list"

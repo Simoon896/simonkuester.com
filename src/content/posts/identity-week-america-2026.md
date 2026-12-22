@@ -2,6 +2,7 @@
 title: "Demoing Argus at Identity Week America"
 date: 2026-09-06
 summary: "Two days in Washington, D.C. demoing Argus and our new NHIAM platform, and what I took away from a convention center full of identity people."
+line: "Two days demoing Argus and NHIAM, our platform for non-human identities."
 tags: ["identity", "nhi", "argus", "conferences"]
 coverImage: /uploads/identity-week-2026/argus-booth.jpg
 coverAlt: "The Genix Cyber booth at Identity Week America, with Argus banners and a demo screen behind the table"

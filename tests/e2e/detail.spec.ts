@@ -12,7 +12,7 @@ test('a project opens on its picture and title, then its summary and facts', asy
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI-Driven Detection Engineering Platform');
   await expect(page.locator('.project-top [data-print]')).toHaveAttribute('data-print', 'fork');
   await expect(page.locator('.facts')).toContainText('Python, MCP / FastMCP, Wazuh, Atomic Red Team');
-  await expect(page.locator('.facts').getByRole('link', { name: 'Repo' })).toHaveAttribute('href', 'https://github.com/Simoon896/ai-detection-engineering-platform');
+  await expect(page.locator('.facts').getByRole('link', { name: 'Code on GitHub' })).toHaveAttribute('href', 'https://github.com/Simoon896/ai-detection-engineering-platform');
   await expect(page.locator('.project > h2')).toHaveText(['Challenge', 'Contribution', 'Key decisions', 'Outcome']);
   await expect(page.locator('.next')).toHaveAttribute('href', STRONGDM);
 });

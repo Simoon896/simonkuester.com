@@ -20,6 +20,8 @@ const posts = defineCollection({
     title: z.string(),
     date: z.coerce.date(),
     summary: z.string(),
+    // one plain sentence for the Work wall, under the title
+    line: z.string().optional(),
     tags: z.array(z.string()).default([]),
     coverImage: z.string().optional(),
     coverAlt: z.string().optional(),
@@ -35,6 +37,8 @@ const projects = defineCollection({
     period: z.string(),
     tools: z.array(z.string()).default([]),
     summary: z.string(),
+    // one plain sentence for the Work wall, under the title
+    line: z.string().optional(),
     links: z.array(z.object({ label: z.string(), url: z.string().url() })).default([]),
     coverImage: z.string().optional(),
     ...print,
