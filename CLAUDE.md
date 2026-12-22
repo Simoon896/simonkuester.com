@@ -26,7 +26,7 @@ npm run test:e2e   # Playwright (tests/e2e/*.spec.ts) — builds+previews itself
 ## Layout of the code
 - `src/pages/{index,about,work,contact,404}.astro`, `src/pages/projects/[...slug].astro`, `src/pages/writing/[...slug].astro` — the redesigned pages, on `src/layouts/SceneLayout.astro`. The old `/projects/` and `/writing/` list URLs redirect to `/work/` (`redirects` in `astro.config.mjs`); detail pages keep their URLs.
 - `src/lib/sections.ts` — the sections (About, Work, Cases, Contact; `navSections()` leaves Cases out until a case is published or announced): nav order, `sectionForPath()`, and each section's ball gradient + link accent (dark/light). Projects and posts count as Work.
-- `src/components/Head.astro` — the shared `<head>`: SEO/OG (default share image `/og.png`; a post with a cover shares its cover), theme bootstrap and the delegated `#theme-toggle` handler, `ClientRouter`.
+- `src/components/Head.astro` — the shared `<head>`: SEO/OG (default share image `/og.jpg`; a post with a cover shares its cover), theme bootstrap and the delegated `#theme-toggle` handler, `ClientRouter`.
 - `src/components/Scene{Nav,Menu,Toggle,Footer}.astro` — menu, theme button and footer of the redesigned pages. `PrintBox` (the box an ink picture is printed in), `NextUp` (the link to the next project or post), `components/work/*` (the four interactive project pictures).
 - `src/scripts/` — `scene.js` (base class, WebGL helpers, loaded-once assets), one file per picture (`home`, `about`, `print`, `contact`), `figures.js` (interactive pictures), `pages.js` (which page gets which), `moves.js` + `warm.js` (page changes).
 - `src/styles/` — `scenes.css` (Home, About, Contact, shared), `ink.css` (Work, projects, posts), `moves.css` (page changes). `global.css` is the old design.
@@ -41,6 +41,10 @@ Each page has one picture, drawn live in WebGL, and its own colour. Built from d
 - **Home:** one screen, a fingerprint lit from wherever the pointer is. **About:** a story told in 90,000 grains of sand that blow from picture to picture as you scroll. **Work:** the "print wall", projects and writing as tiles with pictures in ink dots. **Project / post pages:** the same ink. **Contact:** the email address on water.
 - **Ink pictures:** `print: fork | links | targets | photo` in an entry's frontmatter (`printPhoto`, `printShift` for photos). With none, a post's cover photo is used; with neither, the page works without a picture. `pictures:` on a project places the built-in interactive ones (`loop`, `alerts`, `contain`, `trace`) after a named heading; a heading that doesn't exist fails the build.
 - **The 404** is a broken link: the chain from the StrongDM page, snapped open (`BROKEN` in `prints.ts`, `data-print="broken"`; not offered for projects or posts). Its no-WebGL stills are `public/pictures/broken-{day,night}.webp`.
+- **About's pictures:** the hourglass, the sieve and the two fingerprints (a person's and a machine's) are carved shapes, lit and baked by `tools/sculpt/render.mjs` into `public/pictures/sand-*.webp` (red = light, green = nearness, blue = how thickly the grains lie). The cap, the footprints and the dunes are drawn in `about.js`. Simon found the earlier file, lighthouse and robot cheap and AI-looking, so don't go back to flat clip-art shapes.
+- **Icon and share image:** `node tools/icons.mjs` draws the icon (a fingerprint whose middle ridge is an S); `node tools/share-image.mjs` photographs Home for `public/og.jpg` (needs the built site on :4321).
+- **Posts:** on wide screens the contents list has the left margin to itself, and photos and quotes reach out to the right only, so nothing runs over it (tested in `detail.spec.ts`).
+- **Work tiles** show an entry's `line` (one plain sentence) under its title.
 - **One canvas per page**, destroyed on leaving (`tests/e2e/scenes.spec.ts` makes ten trips and counts). Without WebGL, ready-made stills show (`data-nogl`). Reduced motion: everything still, buttons still work.
 - Contact's mail link has an `aria-label` because its spans made screen readers split the address.
 
@@ -57,6 +61,8 @@ Each page has one picture, drawn live in WebGL, and its own colour. Built from d
 
 ## Deployment gotchas (do not "fix" these)
 - **`package-lock.json` is gitignored on purpose.** A Windows-generated lockfile omits Linux-only optional deps and breaks Cloudflare's `npm ci`; without a committed lockfile, Cloudflare uses `npm install`. Don't commit a lockfile.
+- **Security headers** are written to `dist/_headers` at build time by `src/lib/headers.mjs`, with the hash of the one inline script. The policy allows nothing from other sites: adding an analytics script, an embed or an outside image means changing it there. `headers.spec.ts` opens every page under it.
+- **The CMS on `/admin` is pinned** to an exact version and hash (`public/admin/index.html`), because that page can write to this repo.
 - **`.nvmrc` pins Node 22** (Astro 7 needs ≥22.12).
 - **`wrangler.jsonc` (added Nov 2026) controls the deploy.** Without it, Cloudflare auto-configured the Astro build itself and unknown URLs got an empty 404. With it, Cloudflare uploads `dist/` exactly as built: `name` must stay `simonkuester-website` (the connected Worker, or the build fails), and `not_found_handling: "404-page"` serves `404.html`. Real 301s for `/projects/`, `/writing/` and the old `/lab/` (to `/cases/`, including anything under it) come from `public/_redirects`. `src/lib/deploy-config.test.ts` guards all three.
 - `_source-images/` (photo originals/zips) is gitignored — only the optimized copies in `public/uploads/` ship.
@@ -86,7 +92,7 @@ Always keep `test:unit` + `test:e2e` green and `npm run build` clean before push
 **Adding content:** a project is `src/content/projects/<slug>.md`, a post is `src/content/posts/<slug>.md` (fields per `src/content.config.ts`; posts can set `coverImage` + `coverAlt`). Put images in `public/uploads/` with hyphenated filenames (the StrongDM cover's space in `strongdm logo.png` is a known wart). Or use `/admin`.
 
 **LAUNCH-READINESS CHECKLIST (before announcing on LinkedIn):**
-- [ ] **OG image** — `public/og.png` still shows the old design (cover balls); make a new one.
+- [x] **OG image** — `public/og.jpg`, from the new Home (Dec 2026).
 - [ ] **Visual QA** — dark (default) + light toggle, desktop + mobile, across home/about/work/contact and a post + project. (e2e covers no-horizontal-scroll at 360/768/1280.)
 - [ ] **Proofread** — known typo in `building-this-site.md`: "what I found when I **scanned performed** a security scan" (drop "scanned"). Skim every lede/post once.
 - [ ] **Security review** — run the checklist below.
@@ -94,7 +100,7 @@ Always keep `test:unit` + `test:e2e` green and `npm run build` clean before push
 **SECURITY CHECKLIST (Simon runs this before launch):**
 - [ ] `npm audit` — dependency vulnerabilities.
 - [ ] **Secret scan** — no secrets/keys/tokens in the working tree OR `git log` history (`.env`, API tokens, the GitHub OAuth App secret, Cloudflare API tokens). The OAuth secret must live only in the `sveltia-cms-auth` Worker, never in this repo.
-- [ ] **Live security headers** — confirm HSTS present + HTTP→HTTPS redirect; consider adding **CSP**, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and frame-ancestors/`X-Frame-Options` (these are Cloudflare config, not in the repo).
+- [ ] **Live security headers** — confirm HSTS present + HTTP→HTTPS redirect; CSP, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options` come from `src/lib/headers.mjs`; `nosniff` and HSTS are set in Cloudflare.
 - [ ] **`security.txt`** — `Contact:` correct and `Expires:` not in the past.
 - [ ] **CMS/admin** — `/admin` (Sveltia) is publicly reachable but writes require GitHub OAuth via the worker; confirm the OAuth App callback + scopes are minimal and the worker secret is set; no tokens should reach the client.
 - [ ] **Drafts** — no `draft: true` content exposed; nothing sensitive published.
